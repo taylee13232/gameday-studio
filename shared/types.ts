@@ -8,3 +8,37 @@ export interface HealthResponse {
   service: 'gameday-studio'
   aiMode: AiMode
 }
+
+export type PlatformId = 'instagram' | 'x' | 'facebook' | 'linkedin' | 'tiktok' | 'threads'
+export type HomeAway = 'home' | 'away' | 'neutral'
+export type GameStatus = 'upcoming' | 'in-progress' | 'final'
+
+/**
+ * Game information entered by the user. These are the only facts captions may
+ * use (Stage 5). Scores are kept as digit strings so form inputs stay simple;
+ * an empty string means "not entered".
+ */
+export interface GameInfo {
+  /** Sport id from the sport list, or 'other' (see sportOther). Empty = not chosen. */
+  sport: string
+  sportOther: string
+  team: string
+  opponent: string
+  homeAway: HomeAway
+  /** Local calendar date, YYYY-MM-DD. */
+  date: string
+  /** Optional start time, HH:MM (24h). */
+  time: string
+  venue: string
+  /** Optional occasion, e.g. "Senior Night" or "Conference opener". */
+  occasion: string
+  status: GameStatus
+  teamScore: string
+  opponentScore: string
+  /** Verified facts the user wants captions to draw on. */
+  notes: string
+  platform: PlatformId | ''
+  /** Social handle without the leading @. */
+  teamHandle: string
+  hashtags: string
+}

@@ -1,22 +1,69 @@
 @import 'tailwindcss';
 
-/* GameDay Studio design tokens: dark charcoal base, one athletic accent.
-   Expanded into the full design system in Stage 1. */
+/* GameDay Studio design tokens.
+   Charcoal and black surfaces, white text, a single "volt" athletic accent used
+   sparingly for primary actions and live indicators. */
 @theme {
-  --color-ink-950: #0b0c0e;
-  --color-ink-900: #121418;
-  --color-ink-800: #1b1e24;
-  --color-ink-700: #2a2e36;
-  --color-ink-400: #8a909c;
-  --color-ink-100: #eceef2;
-  --color-accent: #e8ff47;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ink-950: #08090b; /* app background */
+  --color-ink-900: #0f1114; /* sidebar, header */
+  --color-ink-850: #14171b; /* cards */
+  --color-ink-800: #1a1e23; /* inputs, raised areas */
+  --color-ink-750: #21262c; /* hover */
+  --color-ink-700: #2b3038; /* borders */
+  --color-ink-600: #3a414b; /* strong borders */
+  --color-ink-500: #5f6773; /* placeholder */
+  --color-ink-400: #8c94a0; /* muted text */
+  --color-ink-300: #b5bbc4; /* secondary text */
+  --color-ink-100: #eef0f3; /* primary text */
+
+  --color-volt: #d7f34a; /* accent */
+  --color-volt-dim: #b9d43a;
+  --color-ok: #3fcf8e;
+  --color-warn: #f2b84b;
+  --color-bad: #f2585d;
+
+  /* System fonts only: no font files are downloaded from third parties. */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
-html {
-  color-scheme: dark;
+/* Base styles live in the base layer so component classes can override them. */
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 font-sans text-ink-100 antialiased;
+  }
+
+  /* Consistent, visible keyboard focus (text fields use their own softer ring). */
+  :focus-visible {
+    outline: 2px solid var(--color-volt);
+    outline-offset: 2px;
+  }
 }
 
-body {
-  @apply bg-ink-950 text-ink-100 font-sans antialiased;
+/* Small uppercase labels used for section eyebrows (broadcast-graphics feel). */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-400);
+}
+
+/* Chevron for custom-styled <select> elements. */
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c94a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

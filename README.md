@@ -4,7 +4,7 @@ A workspace for sports information and athletic communications staff. Upload gam
 
 BMIS 235 final project. The approved plan and stage roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
-> **Status: Stage 0 (project setup).** The AI features are not built yet. With no AI key configured, the app runs in **demo mode** and sends nothing to any AI service.
+> **Status: Stage 1 (dashboard and Game Setup).** The AI features are not built yet. With no AI key configured, the app runs in **demo mode** and sends nothing to any AI service.
 
 ## Tech stack
 
@@ -22,7 +22,7 @@ npm install        # first time only
 npm run dev        # starts the site and the Worker at http://localhost:5173
 ```
 
-Open http://localhost:5173. The page should show **"Worker reachable"** and **AI mode: DEMO**.
+Open http://localhost:5173. You should see the dashboard, with **AI: Demo mode** at the bottom of the sidebar (in the slide-out menu on phones).
 
 ## Other commands
 
@@ -30,6 +30,7 @@ Open http://localhost:5173. The page should show **"Worker reachable"** and **AI
 |---|---|
 | `npm run typecheck` | Checks types across the app, the Worker, and the config |
 | `npm run lint` | Lints the code |
+| `npm test` | Runs the automated tests (validation, on-device saving, the Game Setup flow) |
 | `npm run build` | Production build (output in `.cloudflare/`) |
 | `npm run preview` | Builds, then serves the production build locally |
 

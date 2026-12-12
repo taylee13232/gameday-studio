@@ -12,9 +12,18 @@ GameDay Studio helps athletic communications staff turn game-day photos into soc
 - No database. Work is saved in the browser (IndexedDB) on the user's device.
 
 ## Working rules
-- Build in stages and test each stage before moving on.
-- Local commits are fine. Every GitHub push, Cloudflare connection, secret, or repository setting change needs explicit approval each time.
-- Before any push: confirm secret files are untracked, scan for keys, check repository visibility.
+Updated 2026-12-12: the user approved an autonomous workflow.
+- For each stage: build it, test it thoroughly, fix issues, verify the production build, then commit with a descriptive message and **push to GitHub**. Continue to the next stage without waiting, and send a concise summary of what was done, test results, and anything needing attention.
+- Use judgment for ordinary development decisions within this plan.
+- **Still ask first:**
+  - Anything that costs money, such as buying API credits or paid services.
+  - Connecting Cloudflare or adding secrets.
+  - Force-pushing, rewriting published history, or deleting important files.
+  - Repository setting changes.
+  - Major changes to the concept or architecture.
+- Before every push: confirm secret files are untracked, scan staged changes for keys, check repository visibility.
+- Never expose secrets. Never claim a feature works without testing it.
+- Privacy: photos are grouped by visual content, never by athlete identity.
 - Never present demo output as AI. Demo mode shows a visible "DEMO MODE: results are not AI-generated" banner.
 
 ## Photo organization
@@ -79,3 +88,11 @@ Verified on 2026-12-12 against the official pricing page.
 - `ANTHROPIC_API_KEY` isn't declared yet. A declared `bindings.secret()` is treated as required, so decide in Stage 4 how a missing key maps to demo mode.
 - There is no `deploy` npm script on purpose.
 - Build output goes to `.cloudflare/output`, which is git-ignored.
+
+## Implementation notes (Stage 1)
+- Game information is saved in IndexedDB (key `session:v1`) about 400 ms after the last change, and immediately when the page is hidden or closed.
+- **Closing safety net:** real Chrome testing showed that a closing page can be shut down before an asynchronous IndexedDB save finishes. On hide or close, any unconfirmed save is also written synchronously to localStorage (`gameday-studio:session-backup`, a small text record only, never photos). On load the newer copy wins, and the backup is deleted once IndexedDB has it.
+- "Resume your last session?" is a dashboard banner. The saved game is restored automatically; the banner offers Resume or Start new game.
+- Unbuilt stages are shown as "Soon" in the navigation and aren't links. The "Next: Upload photos" button stays disabled until Stage 2.
+- Platform character limits are deliberately not shown yet. Verify them against official sources in Stage 5.
+- Tests: `npm test` (Vitest with jsdom and fake-indexeddb). Real-browser checks were run with headless Chrome from a scratch folder; that tool is not a project dependency.
