@@ -13,7 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/', end: true },
   { label: 'Game Setup', icon: ClipboardList, to: '/setup' },
   { label: 'Upload', icon: Images, to: '/upload' },
-  { label: 'Organize', icon: LayoutGrid },
+  { label: 'Organize', icon: LayoutGrid, to: '/organize' },
   { label: 'Captions', icon: MessageSquareText },
   { label: 'Workspace', icon: Send },
 ]

@@ -3,7 +3,7 @@ import { ArrowRight, HardDrive, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Dropzone } from '../components/photos/Dropzone.tsx'
 import { Lightbox } from '../components/photos/Lightbox.tsx'
 import { PhotoGrid } from '../components/photos/PhotoGrid.tsx'
-import { Button, ConfirmDialog } from '../components/ui.tsx'
+import { Button, ButtonLink, ConfirmDialog } from '../components/ui.tsx'
 import { MAX_PHOTOS, formatBytes } from '../lib/photos/rules.ts'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import type { PhotoMeta } from '../state/PhotosContext.tsx'
@@ -126,10 +126,15 @@ export function UploadPage() {
             {usageBytes !== null ? `GameDay Studio is using ${formatBytes(usageBytes)} on this device` : 'Saved on this device'}
           </p>
           <div className="flex flex-col items-stretch gap-1 sm:items-end">
-            <Button disabled title="Photo organization arrives in the next stage">
-              Next: Organize photos <ArrowRight className="size-4" aria-hidden />
-            </Button>
-            <p className="text-[12px] text-ink-500">Organizing is coming soon.</p>
+            {readyCount > 0 ? (
+              <ButtonLink to="/organize" variant="primary">
+                Next: Organize photos <ArrowRight className="size-4" aria-hidden />
+              </ButtonLink>
+            ) : (
+              <Button disabled>
+                Next: Organize photos <ArrowRight className="size-4" aria-hidden />
+              </Button>
+            )}
           </div>
         </div>
       </div>

@@ -4,7 +4,7 @@ A workspace for sports information and athletic communications staff. Upload gam
 
 BMIS 235 final project. The approved plan and stage roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
-> **Status: Stage 2 (dashboard, Game Setup, photo upload).** The AI features are not built yet. With no AI key configured, the app runs in **demo mode** and sends nothing to any AI service.
+> **Status: Stage 3 (dashboard, Game Setup, photo upload, organizing in demo mode).** Real AI analysis is not connected yet. In **demo mode**, photos are grouped by placeholder logic, clearly labeled as not AI-generated, and only photo IDs and sizes are sent to the app's own server. No photos are sent anywhere.
 
 ## Tech stack
 
@@ -30,7 +30,7 @@ Open http://localhost:5173. You should see the dashboard, with **AI: Demo mode**
 |---|---|
 | `npm run typecheck` | Checks types across the app, the Worker, and the config |
 | `npm run lint` | Lints the code |
-| `npm test` | Runs the automated tests (validation, on-device saving, Game Setup and Upload flows) |
+| `npm test` | Runs the automated tests (validation, on-device saving, server routes, grouping, Game Setup, Upload and Organize flows) |
 | `npm run build` | Production build (output in `.cloudflare/`) |
 | `npm run preview` | Builds, then serves the production build locally |
 

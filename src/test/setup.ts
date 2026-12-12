@@ -7,7 +7,7 @@ import { afterEach } from 'vitest'
 afterEach(() => cleanup())
 
 // jsdom lacks scrollIntoView.
-Element.prototype.scrollIntoView = function scrollIntoView() {}
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = function scrollIntoView() {}
 
 // jsdom lacks object URLs; give each Blob a fake but unique URL.
 let urlCounter = 0

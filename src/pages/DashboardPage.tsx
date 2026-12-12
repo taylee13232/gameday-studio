@@ -15,6 +15,7 @@ import {
   sportLabel,
 } from '../lib/gameInfo.ts'
 import { HOME_AWAY } from '../lib/options.ts'
+import { useOrganize } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
 
@@ -196,10 +197,13 @@ function WorkflowCard() {
   const { readyCount } = usePhotos()
   const setupState: Step['state'] = isSetupComplete(game) ? 'done' : hasAnyInput(game) ? 'active' : 'todo'
   const uploadState: Step['state'] = readyCount > 0 ? 'done' : 'todo'
+  const { groups, unanalyzed, mode } = useOrganize()
+  const organized = groups.reduce((n, g) => n + g.photoIds.length, 0)
+  const organizeState: Step['state'] = organized === 0 ? 'todo' : unanalyzed.length > 0 ? 'active' : 'done'
   const steps: Step[] = [
     { label: 'Game Setup', description: 'Matchup, date and platform', icon: ClipboardList, state: setupState, to: '/setup' },
     { label: 'Upload photos', description: readyCount > 0 ? `${readyCount} photo${readyCount === 1 ? '' : 's'} added` : 'Add the game’s photos', icon: Images, state: uploadState, to: '/upload' },
-    { label: 'Organize', description: 'Group similar shots', icon: LayoutGrid, state: 'soon' },
+    { label: 'Organize', description: organized > 0 ? `${organized} photos grouped${mode === 'demo' ? ' (demo)' : ''}` : 'Group similar shots', icon: LayoutGrid, state: organizeState, to: '/organize' },
     { label: 'Captions', description: 'Draft caption options', icon: MessageSquareText, state: 'soon' },
     { label: 'Workspace', description: 'Assemble final posts', icon: Send, state: 'soon' },
   ]

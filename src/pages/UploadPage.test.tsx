@@ -56,7 +56,7 @@ async function index(): Promise<PhotoMeta[]> {
 }
 
 beforeEach(async () => {
-  await kvWrite({ del: [PHOTO_INDEX_KEY, SESSION_KEY], deletePrefixes: ['photo:'] })
+  await kvWrite({ del: [PHOTO_INDEX_KEY, SESSION_KEY, 'organize:v1'], deletePrefixes: ['photo:'] })
   localStorage.clear()
   processImage.mockReset()
   processImage.mockImplementation(async () => fakeProcessed())

@@ -53,8 +53,9 @@ describe('Dashboard', () => {
     const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]
     expect(within(nav).getByRole('link', { name: /game setup/i })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /upload/i })).toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: /organize/i })).not.toBeInTheDocument()
-    expect(within(nav).getByText('Organize').closest('[aria-disabled="true"]')).not.toBeNull()
+    expect(within(nav).getByRole('link', { name: /organize/i })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /captions/i })).not.toBeInTheDocument()
+    expect(within(nav).getByText('Captions').closest('[aria-disabled="true"]')).not.toBeNull()
   })
 })
 
@@ -256,7 +257,7 @@ describe('Closing safety net (backup copy)', () => {
 
 describe('Routing', () => {
   it('shows a friendly page for routes that are not built yet', async () => {
-    renderApp('/organize')
+    renderApp('/captions')
     expect(await screen.findByRole('heading', { name: /this page isn’t available/i })).toBeInTheDocument()
   })
 })

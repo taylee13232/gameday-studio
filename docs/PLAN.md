@@ -113,3 +113,22 @@ Verified on 2026-12-12 against the official pricing page.
 - HEIC opens only where the browser can decode it (Safari). Chrome shows a clear message instead.
 - "Start new game" clears photos too. "Remove all" is available on the Upload page.
 - Test environment: `src/test/setup.ts` keeps Blobs uncloned, because fake-indexeddb can't clone jsdom Blobs. Real storage is verified in Chrome.
+
+## Implementation notes (Stage 3)
+- **Server:** `POST /api/analyze` (`worker/routes/analyze.ts`) validates the request and calls an `AnalysisProvider` (`worker/ai/provider.ts`).
+  - Limits: 1–200 photos; ids match `[A-Za-z0-9-]`; integer sizes; body ≤ 64 KB.
+  - Only the demo provider exists for now (`worker/ai/demo.ts`). Stage 4 adds the Claude provider behind the same interface.
+- **Demo mode sends photo ids and sizes only, no image data.** Verified in Chrome: 888 bytes for 12 photos, with no other requests.
+  - Demo results are pseudo-random but stable for each photo id. Every result has `source: 'demo'` and a placeholder description.
+  - The page shows a "DEMO MODE: results are not AI-generated" banner.
+- **Grouping strategy v1** (`src/lib/grouping/strategy.ts`): one group per category, always in the same order.
+  - Within a group, photos are sorted by setting, then shot type, then group size, then orientation, then upload order.
+  - Later strategies can implement the same `GroupingStrategy` interface (decision at Stage 4).
+- **Moving photos:**
+  - Drag with a mouse or touch (long press).
+  - Or select photos and use the "Move to" toolbar. This is the keyboard and screen-reader path; dnd-kit's keyboard dragging was left out because it isn't reliable in a grid.
+  - Moves are stored as overrides and are kept when organization is re-run. "Undo my moves" clears them.
+- **Saved data:** `organize:v1` holds the analyses and the overrides.
+  - Removing a photo removes its entry.
+  - Only photos added after organizing are sent when "Organize new photos" is used.
+  - "Start new game" clears the groups.
