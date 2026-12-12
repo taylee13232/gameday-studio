@@ -52,8 +52,9 @@ describe('Dashboard', () => {
     renderApp('/')
     const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]
     expect(within(nav).getByRole('link', { name: /game setup/i })).toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: /upload/i })).not.toBeInTheDocument()
-    expect(within(nav).getByText('Upload').closest('[aria-disabled="true"]')).not.toBeNull()
+    expect(within(nav).getByRole('link', { name: /upload/i })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /organize/i })).not.toBeInTheDocument()
+    expect(within(nav).getByText('Organize').closest('[aria-disabled="true"]')).not.toBeNull()
   })
 })
 
@@ -146,10 +147,10 @@ describe('Game Setup form', () => {
     expect(screen.getByText('72–68 (final)')).toBeInTheDocument()
   })
 
-  it('does not offer a working "Next" button before photo upload exists', async () => {
+  it('"Next" leads to photo upload', async () => {
     renderApp('/setup')
     await setupPageReady()
-    expect(screen.getByRole('button', { name: /next: upload photos/i })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /next: upload photos/i })).toHaveAttribute('href', '/upload')
   })
 })
 
@@ -255,7 +256,7 @@ describe('Closing safety net (backup copy)', () => {
 
 describe('Routing', () => {
   it('shows a friendly page for routes that are not built yet', async () => {
-    renderApp('/upload')
+    renderApp('/organize')
     expect(await screen.findByRole('heading', { name: /this page isn’t available/i })).toBeInTheDocument()
   })
 })

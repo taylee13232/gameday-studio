@@ -1,4 +1,5 @@
 import { AlertTriangle, Check, CloudOff, Loader2 } from 'lucide-react'
+import { usePhotos } from '../../state/PhotosContext.tsx'
 import { useSession } from '../../state/SessionContext.tsx'
 import type { AiStatus } from '../../state/useAiMode.ts'
 import { cx } from '../styles.ts'
@@ -15,7 +16,15 @@ function formatSavedTime(iso?: string): string {
 
 /** "Saved on this device" indicator. Announced politely to screen readers. */
 export function SaveIndicator({ compact = false }: { compact?: boolean }) {
-  const { save, game } = useSession()
+  const { save: gameSave, game } = useSession()
+  const { readyCount, progress } = usePhotos()
+  // Photos are saved as they're added, so they count as saved work too.
+  const save =
+    progress && gameSave.status !== 'error'
+      ? { ...gameSave, status: 'saving' as const }
+      : gameSave.status === 'idle' && readyCount > 0
+        ? { status: 'saved' as const, savedAt: undefined }
+        : gameSave
   let content
   switch (save.status) {
     case 'loading':

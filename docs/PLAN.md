@@ -96,3 +96,20 @@ Verified on 2026-12-12 against the official pricing page.
 - Unbuilt stages are shown as "Soon" in the navigation and aren't links. The "Next: Upload photos" button stays disabled until Stage 2.
 - Platform character limits are deliberately not shown yet. Verify them against official sources in Stage 5.
 - Tests: `npm test` (Vitest with jsdom and fake-indexeddb). Real-browser checks were run with headless Chrome from a scratch folder; that tool is not a project dependency.
+
+## Implementation notes (Stage 2)
+- Each photo is stored in IndexedDB in one transaction:
+  - `photo:<id>:original`: the unchanged file
+  - `photo:<id>:analysis`: JPEG, at most 1200 px on the long edge, quality 0.85
+  - `photo:<id>:preview`: JPEG, at most 640 px
+  - The `photos:index` entry
+- Processing runs in the browser (createImageBitmap with `imageOrientation: 'from-image'`, stepwise canvas downscale, white background for transparency), two photos at a time.
+- **Verified in real Chrome:**
+  - EXIF, including GPS, is absent from analysis copies; originals are unchanged.
+  - Camera rotation is applied.
+  - No network requests happen during upload.
+  - 24 × 6000×4000 photos take about 2.6 s.
+- Limits: JPEG, PNG, WebP and HEIC; 50 MB per file; 200 photos per game. Duplicates (same name, size and modified time) are skipped.
+- HEIC opens only where the browser can decode it (Safari). Chrome shows a clear message instead.
+- "Start new game" clears photos too. "Remove all" is available on the Upload page.
+- Test environment: `src/test/setup.ts` keeps Blobs uncloned, because fake-indexeddb can't clone jsdom Blobs. Real storage is verified in Chrome.

@@ -15,6 +15,7 @@ import {
   sportLabel,
 } from '../lib/gameInfo.ts'
 import { HOME_AWAY } from '../lib/options.ts'
+import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
 
 function formatRestoredTime(iso: string): string {
@@ -56,6 +57,7 @@ function RestoredBanner() {
 
 function CurrentGameCard() {
   const { game } = useSession()
+  const { readyCount } = usePhotos()
 
   if (!hasAnyInput(game)) {
     return (
@@ -72,9 +74,19 @@ function CurrentGameCard() {
               Studio will use when it drafts captions.
             </p>
           </div>
-          <ButtonLink to="/setup" variant="primary">
-            Start game setup <ArrowRight className="size-4" aria-hidden />
-          </ButtonLink>
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink to="/setup" variant="primary">
+              Start game setup <ArrowRight className="size-4" aria-hidden />
+            </ButtonLink>
+            {readyCount > 0 && (
+              <>
+                <ButtonLink to="/upload">
+                  {readyCount} {readyCount === 1 ? 'photo' : 'photos'} added
+                </ButtonLink>
+                <StartNewGameButton />
+              </>
+            )}
+          </div>
         </div>
       </Card>
     )
@@ -104,6 +116,7 @@ function CurrentGameCard() {
             </Badge>
           )}
           {game.platform && <Badge>{platformLabel(game.platform)}</Badge>}
+          {readyCount > 0 && <Badge>{readyCount} {readyCount === 1 ? 'photo' : 'photos'}</Badge>}
         </div>
 
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
@@ -180,10 +193,12 @@ interface Step {
 
 function WorkflowCard() {
   const { game } = useSession()
+  const { readyCount } = usePhotos()
   const setupState: Step['state'] = isSetupComplete(game) ? 'done' : hasAnyInput(game) ? 'active' : 'todo'
+  const uploadState: Step['state'] = readyCount > 0 ? 'done' : 'todo'
   const steps: Step[] = [
     { label: 'Game Setup', description: 'Matchup, date and platform', icon: ClipboardList, state: setupState, to: '/setup' },
-    { label: 'Upload photos', description: 'Add the game’s photos', icon: Images, state: 'soon' },
+    { label: 'Upload photos', description: readyCount > 0 ? `${readyCount} photo${readyCount === 1 ? '' : 's'} added` : 'Add the game’s photos', icon: Images, state: uploadState, to: '/upload' },
     { label: 'Organize', description: 'Group similar shots', icon: LayoutGrid, state: 'soon' },
     { label: 'Captions', description: 'Draft caption options', icon: MessageSquareText, state: 'soon' },
     { label: 'Workspace', description: 'Assemble final posts', icon: Send, state: 'soon' },

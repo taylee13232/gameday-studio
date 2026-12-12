@@ -64,6 +64,53 @@ export function kvDelete(key: string): Promise<void> {
   return run('readwrite', (s) => s.delete(key)).then(() => undefined)
 }
 
+/** Reads several keys in one transaction (missing keys give undefined). */
+export function kvGetMany<T>(keys: string[]): Promise<(T | undefined)[]> {
+  if (keys.length === 0) return Promise.resolve([])
+  return openDb().then(
+    (db) =>
+      new Promise<(T | undefined)[]>((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly')
+        const store = tx.objectStore(STORE)
+        const requests = keys.map((k) => store.get(k) as IDBRequest<T | undefined>)
+        tx.oncomplete = () => resolve(requests.map((r) => r.result))
+        tx.onerror = () => reject(tx.error ?? new Error('On-device storage failed.'))
+        tx.onabort = () => reject(tx.error ?? new Error('On-device storage was interrupted.'))
+      }),
+  )
+}
+
+/**
+ * Applies several writes and deletes as one all-or-nothing transaction, so a
+ * photo is never saved half-way (e.g. image saved but not listed, or vice versa).
+ * `deletePrefixes` removes every key that starts with the given prefix.
+ */
+export function kvWrite(ops: { set?: [string, unknown][]; del?: string[]; deletePrefixes?: string[] }): Promise<void> {
+  return openDb().then(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite')
+        const store = tx.objectStore(STORE)
+        for (const prefix of ops.deletePrefixes ?? []) store.delete(IDBKeyRange.bound(prefix, prefix + '\uffff'))
+        for (const key of ops.del ?? []) store.delete(key)
+        for (const [key, value] of ops.set ?? []) store.put(value, key)
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error ?? new Error('On-device storage failed.'))
+        tx.onabort = () => reject(tx.error ?? new Error('On-device storage was interrupted.'))
+      }),
+  )
+}
+
+/** How much storage this site is using on the device, if the browser reports it. */
+export async function storageUsageBytes(): Promise<number | null> {
+  try {
+    const est = await navigator.storage?.estimate?.()
+    return typeof est?.usage === 'number' ? est.usage : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Asks the browser to keep this site's data instead of clearing it when space
  * runs low. Browsers may say no; the app works either way.

@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
 import { Button, ConfirmDialog } from './ui.tsx'
 
 /** "Start new game" with a confirmation step, because clearing can't be undone. */
 export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; goTo?: string }) {
   const { startNewGame } = useSession()
+  const { clearAll } = usePhotos()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -15,6 +17,7 @@ export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; 
   const confirm = async () => {
     setBusy(true)
     try {
+      await clearAll()
       await startNewGame()
       setOpen(false)
       if (goTo) navigate(goTo)
@@ -34,7 +37,7 @@ export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; 
       <ConfirmDialog
         open={open}
         title="Start a new game?"
-        body="This clears the game information saved on this device. This can’t be undone."
+        body="This clears the game information and photos saved in GameDay Studio on this device. Your original photo files elsewhere on your device aren’t affected. This can’t be undone."
         confirmLabel="Clear and start new"
         onConfirm={() => void confirm()}
         onCancel={close}

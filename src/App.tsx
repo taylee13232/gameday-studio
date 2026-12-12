@@ -5,18 +5,23 @@ import { AppLayout } from './components/layout/AppLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { GameSetupPage } from './pages/GameSetupPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
+import { PhotosProvider } from './state/PhotosContext.tsx'
 import { SessionProvider } from './state/SessionContext.tsx'
+import { UploadPage } from './pages/UploadPage.tsx'
 
 export default function App() {
   return (
     <SessionProvider>
+      <PhotosProvider>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="setup" element={<GameSetupPage />} />
+          <Route path="upload" element={<UploadPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      </PhotosProvider>
     </SessionProvider>
   )
 }

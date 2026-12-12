@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ArrowRight, Check, Circle, Info, ShieldCheck } from 'lucide-react'
 import { StartNewGameButton } from '../components/StartNewGameButton.tsx'
 import { SaveIndicator } from '../components/layout/StatusIndicators.tsx'
-import { Badge, Button, Card, CardHeader, Field, Segmented, Select, TextArea, TextInput } from '../components/ui.tsx'
+import { Badge, Button, ButtonLink, Card, CardHeader, Field, Segmented, Select, TextArea, TextInput } from '../components/ui.tsx'
 import { cx, describedBy } from '../components/styles.ts'
 import {
   LIMITS,
@@ -322,12 +322,11 @@ export function GameSetupPage() {
                   Show what’s missing
                 </Button>
               )}
-              <Button variant="primary" disabled title="Photo upload arrives in the next stage">
+              <ButtonLink to="/upload" variant={complete ? 'primary' : 'secondary'}>
                 Next: Upload photos <ArrowRight className="size-4" aria-hidden />
-              </Button>
+              </ButtonLink>
             </div>
           </div>
-          <p className="-mt-3 text-right text-[12px] text-ink-500">Photo upload is coming soon.</p>
         </form>
 
         {/* Side panel: checklist + caption facts */}
