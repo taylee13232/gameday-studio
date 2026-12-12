@@ -1,0 +1,81 @@
+# GameDay Studio: Approved Plan
+
+BMIS 235 final project. Approved 2026-12-12.
+
+## Purpose
+GameDay Studio helps athletic communications staff turn game-day photos into social media posts quickly. Users upload photos, AI groups them, AI writes caption options, and users assemble posts.
+
+## Stack
+- Frontend: React, TypeScript, Vite, Tailwind CSS (dark theme), dnd-kit for drag and drop
+- Server: Cloudflare Worker (`/api/*`), deployed with static assets
+- AI: Claude API through `@anthropic-ai/sdk`, called only from the Worker. The key is never in frontend code.
+- No database. Work is saved in the browser (IndexedDB) on the user's device.
+
+## Working rules
+- Build in stages and test each stage before moving on.
+- Local commits are fine. Every GitHub push, Cloudflare connection, secret, or repository setting change needs explicit approval each time.
+- Before any push: confirm secret files are untracked, scan for keys, check repository visibility.
+- Never present demo output as AI. Demo mode shows a visible "DEMO MODE: results are not AI-generated" banner.
+
+## Photo organization
+- **Version 1:** for each photo, Claude returns a category (game action, celebration, coaching moment, bench reaction, crowd atmosphere, other), a neutral description, and visual attributes (shot type, setting, action, group size, orientation). Photos are grouped by category, and photos with matching attributes sit next to each other. Manual moves always override the AI.
+- Never identify athletes or anyone else. Don't use jersey numbers or faces to tell people apart.
+- Grouping is a swappable strategy that reads stored per-photo features.
+- **Decision gate:** at Stage 4, test how useful category plus attribute grouping really is on real photos. Only then decide whether to add:
+  - B: burst and near-duplicate detection in the browser (image fingerprint plus capture time). Free, runs on the device.
+  - A: Claude sub-groups each category into finer moments using text descriptions.
+  - C: image embeddings. Needs a second provider and an updated privacy notice.
+
+## Captions
+- 3–5 options per group: professional, energetic, short and catchy, storytelling.
+- Use only the game facts the user entered. The Worker flags numbers or names not found in those facts with "⚠ Verify".
+- Enforce each platform's character limits.
+
+## Models and cost
+Verified on 2026-12-12 against the official pricing page.
+
+| Model | Input $/MTok | Output $/MTok |
+|---|---|---|
+| `claude-opus-5-5` | 4.00 | 20.00 |
+| `claude-sonnet-5-5` | 2.00 | 10.00 |
+| `claude-haiku-5-5` | 0.10 (requests ≤100K tokens) | 0.50 (requests ≤100K tokens) |
+
+- Haiku 5.5 requests over 100K tokens cost $0.50 / $2.50, so analysis is sent in batches of about 20 photos.
+- Image tokens = ⌈w/28⌉ × ⌈h/28⌉. A 1200×800 resize costs 1,247 tokens.
+- Estimates: 50 photos ≈ $0.71 (Opus), $0.35 (Sonnet), $0.02 (Haiku).
+- Use Haiku 5.5 for testing. At Stage 4, compare all three models on one 30-photo set; the user chooses the default.
+- Separate settings for the analysis model and the caption model. A developer panel shows the real cost of each run from reported token counts.
+
+## Privacy
+- Original photos stay on the device.
+- Resized copies (about 1200 px JPEG, metadata including GPS removed) go through the Worker to Anthropic.
+- Nothing is stored on a server, and no image data is logged.
+- Photos are sent only after the user clicks Analyze and accepts a notice. The notice links to Anthropic's current data policy, which we read before writing the notice.
+
+## Saving progress
+- Game information, photos, groups, and captions save automatically to IndexedDB.
+- The app shows a "Saved on this device" indicator, offers "Resume your last session?" on return, and has a "Start new game" button.
+- Limits shown to users:
+  - Saved only in this browser on this device; not synced.
+  - Private or incognito windows delete everything when closed.
+  - Clearing browsing data deletes it.
+  - Low device storage can cause saving to fail.
+- **Safari wording (must be accurate):** Safari may remove this site's saved data if the site isn't used for 7 days of Safari use. This applies to sites in a regular Safari tab, not to web apps added to the Home Screen. It doesn't happen to everyone automatically, and returning to the site resets the count.
+- Recommend export (photos plus captions text) to keep finished work.
+
+## Stages
+0. Setup: Node, project scaffold, `.gitignore`, local dev server
+1. App shell and Game Setup (saves game information)
+2. Upload: previews, remove, resizing (saves photos; privacy banner)
+3. Organize in demo mode (grouping strategy v1, drag between groups, saves groups)
+4. Real Claude analysis: Haiku, cost panel, model comparison, grouping usefulness test
+5. Captions: tones, edit/copy/select, fact-check flags (saves captions)
+6. Final Workspace: post builder, export
+7. Hardening: access code, rate limit, errors, mobile polish
+8. Deploy through a GitHub-connected Cloudflare build, **only with approval**
+
+## Implementation notes (Stage 0)
+- Cloudflare Vite plugin v2 reads `cloudflare.config.ts` (from the `cf` package), not `wrangler.jsonc`. Don't run `cf migrate`: it drops the Worker entrypoint and `runWorkerFirst` and adds a deploy script.
+- `ANTHROPIC_API_KEY` isn't declared yet. A declared `bindings.secret()` is treated as required, so decide in Stage 4 how a missing key maps to demo mode.
+- There is no `deploy` npm script on purpose.
+- Build output goes to `.cloudflare/output`, which is git-ignored.

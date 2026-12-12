@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+/* GameDay Studio design tokens: dark charcoal base, one athletic accent.
+   Expanded into the full design system in Stage 1. */
+@theme {
+  --color-ink-950: #0b0c0e;
+  --color-ink-900: #121418;
+  --color-ink-800: #1b1e24;
+  --color-ink-700: #2a2e36;
+  --color-ink-400: #8a909c;
+  --color-ink-100: #eceef2;
+  --color-accent: #e8ff47;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink-950 text-ink-100 font-sans antialiased;
+}
