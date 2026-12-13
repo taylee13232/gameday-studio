@@ -88,8 +88,12 @@ describe('Organize page', () => {
     const { user } = await addPhotos(['tipoff.jpg', 'dunk.jpg', 'crowd.jpg', 'timeout.jpg'])
     await user.click(screen.getByRole('link', { name: /next: organize photos/i }))
 
-    expect(await screen.findByText('DEMO MODE: results are not AI-generated')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Organize photos (demo)' }))
+    // Without on-device support (no Web Workers here), Demo Mode is the only option, and it says it doesn't look at photos.
+    const demo = await screen.findByRole('region', { name: /demo mode/i })
+    expect(demo).toHaveTextContent('Doesn’t analyze photos')
+    expect(screen.getByRole('note')).toHaveTextContent('This browser can’t run on-device AI')
+    expect(screen.queryByRole('region', { name: /on-device ai/i })).not.toBeInTheDocument()
+    await user.click(within(demo).getByRole('button', { name: 'Organize in Demo Mode' }))
     await screen.findByRole('button', { name: 'View tipoff.jpg' })
 
     const calls = analyzeCalls()
@@ -117,7 +121,7 @@ describe('Organize page', () => {
     const { user, view } = await addPhotos(['a.jpg', 'b.jpg', 'c.jpg'])
     view.unmount()
     renderAt('/organize')
-    await user.click(await screen.findByRole('button', { name: 'Organize photos (demo)' }))
+    await user.click(await screen.findByRole('button', { name: 'Organize in Demo Mode' }))
     await screen.findByRole('button', { name: 'View a.jpg' })
 
     const before = { a: groupOf('a.jpg'), b: groupOf('b.jpg') }
@@ -157,7 +161,7 @@ describe('Organize page', () => {
     const { user, view } = await addPhotos(['x.jpg', 'y.jpg'])
     view.unmount()
     renderAt('/organize')
-    await user.click(await screen.findByRole('button', { name: 'Organize photos (demo)' }))
+    await user.click(await screen.findByRole('button', { name: 'Organize in Demo Mode' }))
     await screen.findByRole('button', { name: 'View x.jpg' })
     const target = groupOf('x.jpg') === label('other') ? 'bench' : 'other'
     await user.click(screen.getByRole('checkbox', { name: 'Select x.jpg' }))
@@ -177,7 +181,7 @@ describe('Organize page', () => {
     const first = await addPhotos(['one.jpg'])
     first.view.unmount()
     renderAt('/organize')
-    await first.user.click(await screen.findByRole('button', { name: 'Organize photos (demo)' }))
+    await first.user.click(await screen.findByRole('button', { name: 'Organize in Demo Mode' }))
     await screen.findByRole('button', { name: 'View one.jpg' })
     cleanup()
 
@@ -198,16 +202,16 @@ describe('Organize page', () => {
     view.unmount()
     failAnalyze = true
     renderAt('/organize')
-    await user.click(await screen.findByRole('button', { name: 'Organize photos (demo)' }))
+    await user.click(await screen.findByRole('button', { name: 'Organize in Demo Mode' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Server is busy.')
-    expect(screen.getByRole('button', { name: 'Organize photos (demo)' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Organize in Demo Mode' })).toBeEnabled()
   })
 
   it('removing a photo also removes its group entry, and Start new game clears groups', async () => {
     const { user, view } = await addPhotos(['keep.jpg', 'gone.jpg'])
     view.unmount()
     renderAt('/organize')
-    await user.click(await screen.findByRole('button', { name: 'Organize photos (demo)' }))
+    await user.click(await screen.findByRole('button', { name: 'Organize in Demo Mode' }))
     await screen.findByRole('button', { name: 'View gone.jpg' })
     const goneId = ((await kvGet<PhotoMeta[]>(PHOTO_INDEX_KEY)) ?? []).find((m) => m.name === 'gone.jpg')!.id
 

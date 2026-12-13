@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CategoryId, PhotoAnalysis } from '../../shared/analysis.ts'
+import { demoProvider } from '../../worker/ai/demo.ts'
+import { handleAnalyze } from '../../worker/routes/analyze.ts'
 import App from '../App.tsx'
 import { classifyEmbedding, normalize } from '../lib/device/classify.ts'
 import type { DeviceResult, PromptSets } from '../lib/device/classify.ts'
@@ -27,7 +29,12 @@ vi.mock('../lib/device/deviceClassifier.ts', () => ({
 
 const CATS: Record<string, CategoryId> = { p1: 'game-action', p2: 'crowd', p3: 'celebration' }
 const result = (category: CategoryId): DeviceResult => ({ category, margin: 0.02, shotType: 'wide', setting: 'stands', groupSize: 'many' })
-const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ ok: true, service: 'gameday-studio', aiMode: 'demo' })))
+// Health answers demo; /api/analyze goes to the real handler with the demo provider (for the Demo Mode fallback).
+const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+  String(input) === '/api/analyze'
+    ? handleAnalyze(new Request(new URL('/api/analyze', 'https://app.test'), init), demoProvider)
+    : new Response(JSON.stringify({ ok: true, service: 'gameday-studio', aiMode: 'demo' })),
+)
 
 async function seed(analyses: Record<string, PhotoAnalysis> = {}) {
   await kvWrite({
@@ -109,7 +116,7 @@ describe('On-device AI', () => {
     expect(dialog).toHaveTextContent('Your photos stay on this device')
     expect(dialog).toHaveTextContent('about 64 MB')
     expect(dialog).toHaveTextContent('Hugging Face')
-    expect(dialog).toHaveTextContent('33 of 41 (80%)')
+    expect(dialog).toHaveTextContent('83 of 98 (85%)')
     await user.click(within(dialog).getByRole('button', { name: /cancel/i }))
     expect(device.load).not.toHaveBeenCalled()
 
@@ -131,8 +138,11 @@ describe('On-device AI', () => {
     expect(stored?.mode).toBe('device')
     expect(Object.values(stored!.analyses).every((a) => a.source === 'device')).toBe(true)
 
-    // The notice is shown only once.
+    // Re-running asks first; the download notice is shown only once.
     await user.click(await deviceButton('Re-run on this device'))
+    const rerun = await screen.findByRole('dialog')
+    expect(rerun).toHaveTextContent('sorted again by the on-device AI')
+    await user.click(within(rerun).getByRole('button', { name: 'Re-run' }))
     await waitFor(() => expect(device.classify).toHaveBeenCalledTimes(6))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -163,8 +173,61 @@ describe('On-device AI', () => {
     const user = userEvent.setup()
     renderAt('/organize')
     await user.click(await deviceButton('Organize on this device'))
-    expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toHaveTextContent('On-device AI couldn’t run in this browser (no WebAssembly)')
+    expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toHaveTextContent('On-device AI couldn’t load or run in this browser (no WebAssembly)')
     expect(await kvGet('organize:v1')).toBeUndefined()
+
+    // Demo Mode is offered as the way out, and it works without the model.
+    await user.click(screen.getByRole('button', { name: 'Use Demo Mode instead' }))
+    await screen.findByText('DEMO MODE: results are not AI-generated', undefined, { timeout: 5000 })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(device.classify).not.toHaveBeenCalled()
+    const stored = await kvGet<{ analyses: Record<string, PhotoAnalysis> }>('organize:v1')
+    expect(Object.values(stored!.analyses).map((a) => a.source)).toEqual(['demo', 'demo', 'demo'])
+  })
+
+  it('makes on-device AI the default, with Demo Mode as a labeled fallback', async () => {
+    await seed()
+    renderAt('/organize')
+    const deviceOption = await screen.findByRole('region', { name: /on-device ai/i }, { timeout: 5000 })
+    expect(deviceOption).toHaveTextContent('Recommended')
+    expect(deviceOption).toHaveTextContent('about 64 MB')
+    expect(deviceOption).toHaveTextContent('Photos aren’t uploaded')
+    const main = within(deviceOption).getByRole('button', { name: 'Organize on this device' })
+    expect(main.className).toContain('bg-volt')
+
+    const demo = screen.getByRole('region', { name: /demo mode/i })
+    expect(demo).toHaveTextContent('Doesn’t analyze photos')
+    expect(demo).toHaveTextContent('doesn’t look at them')
+    expect(within(demo).getByRole('button', { name: 'Organize in Demo Mode' }).className).not.toContain('bg-volt')
+    // Nothing is labeled as demo results before anything runs.
+    expect(screen.queryByText(/DEMO MODE/)).not.toBeInTheDocument()
+  })
+
+  it('offers new photos to the on-device AI first, and keeps moves when re-run', async () => {
+    await seed({ p1: { photoId: 'p1', category: 'bench', description: 'x', attributes: { shotType: 'wide', setting: 'stands', groupSize: 'many', action: '' }, source: 'device' } })
+    await kvSet('device:notice:v1', true)
+    const user = userEvent.setup()
+    renderAt('/organize')
+    const pending = await screen.findByText('2 new photos aren’t organized yet.', undefined, { timeout: 5000 })
+    const bar = pending.parentElement!
+    expect(within(bar).getByRole('button', { name: 'Use Demo Mode' })).toBeInTheDocument()
+    const organizeNew = within(bar).getByRole('button', { name: 'Organize 2 on this device' })
+    await waitFor(() => expect(organizeNew).toBeEnabled())
+    await user.click(organizeNew)
+    await waitFor(() => expect(groupOf('p2')).toBe('crowd'))
+    expect(device.classify.mock.calls.map(([id]) => id).sort()).toEqual(['p2', 'p3'])
+
+    // A manual move survives an on-device re-run.
+    await user.click(screen.getByRole('checkbox', { name: 'Select p2.jpg' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /move selected photos to/i }), 'other')
+    await user.click(screen.getByRole('button', { name: 'Move' }))
+    expect(groupOf('p2')).toBe('other')
+    await user.click(screen.getByRole('button', { name: 'Re-run' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Re-run' }))
+    await waitFor(() => expect(device.classify).toHaveBeenCalledTimes(5))
+    await waitFor(() => expect(screen.queryByText(/Analyzing on this device/)).not.toBeInTheDocument())
+    expect(groupOf('p2')).toBe('other')
+    expect(groupOf('p1')).toBe('game-action')
   })
 
   it('can be stopped, keeping photos already sorted', async () => {

@@ -12,14 +12,24 @@ export const MODEL = 'Xenova/clip-vit-base-patch32'
 export const REVISION = '6b7c523703ae26e39be4b03774966f8571c7f523'
 
 // Descriptions of what is happening, never who. No names, numbers or teams.
+// They follow the category definitions in shared/analysis.ts and the AI prompt
+// (worker/ai/claude.ts): crowd covers fans AND the venue and atmosphere; other
+// is warm-ups, posed photos, details and travel.
+// A key like 'crowd#venue' is a second prototype for the same group (see
+// labelOf in src/lib/device/classify.ts): fans and empty-venue shots look very
+// different, and one averaged vector for both matched neither well.
+// Measured on a labeled set of public photos before changing these; see
+// docs/PLAN.md (On-device AI accuracy).
 const SETS = {
   category: {
     'game-action': ['a sports photo of athletes playing a game', 'players competing for the ball during a game', 'an athlete shooting, passing or jumping in a game', 'a player in action during a match'],
     celebration: ['athletes celebrating together', 'players hugging and cheering after scoring', 'a team celebrating a victory with raised arms', 'an athlete celebrating with joy'],
     coaching: ['a coach giving instructions to players', 'a team huddle during a timeout', 'coaches standing on the sideline', 'a coach talking to the team'],
     bench: ['substitute players sitting on the bench', 'players sitting on the sideline bench watching', 'a player sitting and watching the game', 'teammates reacting from the bench'],
-    crowd: ['fans cheering in the stands', 'a crowd of spectators watching a game', 'the student section cheering at a game', 'spectators sitting in the bleachers'],
-    other: ['an empty stadium or arena', 'a building, sign or scoreboard outside a stadium', 'a photo of a venue with no people', 'an outdoor sign'],
+    crowd: ['fans cheering in the stands', 'a crowd of spectators watching a game', 'the student section cheering at a game', 'spectators sitting in the bleachers', 'a packed stadium full of fans'],
+    'crowd#venue': ['a wide view of a stadium or arena', 'the outside of a stadium or arena', 'fans gathering outside a stadium on game day'],
+    other: ['athletes warming up before a game', 'a posed team photo', 'a close-up of a trophy, ball or other detail', 'a team bus or travel to a game'],
+    'other#detail': ['a close-up of a sign, plaque or trophy', 'a close-up of a ball, shoes or equipment'],
   },
   shotType: {
     wide: ['a wide shot showing the whole field or court', 'a wide view of a sports venue'],

@@ -1,10 +1,12 @@
-// On-device AI (experimental): a small model runs in this browser, so photos
-// are never uploaded. Shown on the Organize page next to the other options.
-import { useEffect, useState } from 'react'
-import { Cpu, ExternalLink } from 'lucide-react'
-import { deviceSupported } from '../../lib/device/deviceClassifier.ts'
+// How photos get organized. On-device AI is the default: a small model runs in
+// this browser, so photos are never uploaded. Demo Mode is the fallback: it
+// doesn't look at the photos at all, and says so.
+import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Cpu, ExternalLink, FlaskConical, Loader2 } from 'lucide-react'
 import { DEVICE_MODEL_DOWNLOAD_MB, DEVICE_MODEL_NAME, DEVICE_MODEL_PAGE, DEVICE_TEST_ACCURACY } from '../../lib/device/model.ts'
 import { kvGet, kvSet } from '../../lib/storage/db.ts'
+import { cx } from '../styles.ts'
 import { Badge, Button, ConfirmDialog } from '../ui.tsx'
 
 const NOTICE_KEY = 'device:notice:v1'
@@ -32,10 +34,14 @@ export function DeviceNotice() {
   )
 }
 
-export function DevicePanel({ count, label, onRun, disabled }: { count: number; label: string; onRun: () => void; disabled?: boolean }) {
-  const [noticeOpen, setNoticeOpen] = useState(false)
+/**
+ * The one-time notice before the first on-device run (it starts a large download).
+ * `start(count, run)` runs right away once the notice has been accepted on this device.
+ */
+// eslint-disable-next-line react/only-export-components -- the hook and its dialog belong together
+export function useDeviceNotice() {
   const [seen, setSeen] = useState<boolean | null>(null)
-  const supported = deviceSupported()
+  const [pending, setPending] = useState<{ count: number; run: () => void } | null>(null)
 
   useEffect(() => {
     let stop = false
@@ -47,42 +53,126 @@ export function DevicePanel({ count, label, onRun, disabled }: { count: number; 
     }
   }, [])
 
-  const start = () => {
-    if (seen) onRun()
-    else setNoticeOpen(true)
-  }
+  const start = useCallback(
+    (count: number, run: () => void) => {
+      if (seen) run()
+      else setPending({ count, run })
+    },
+    [seen],
+  )
 
+  const dialog = (
+    <ConfirmDialog
+      open={pending !== null}
+      wide
+      title="Organize with on-device AI?"
+      confirmVariant="primary"
+      confirmLabel={`Download model and organize ${pending?.count ?? 0} ${pending?.count === 1 ? 'photo' : 'photos'}`}
+      onCancel={() => setPending(null)}
+      onConfirm={() => {
+        const run = pending?.run
+        setPending(null)
+        setSeen(true)
+        void kvSet(NOTICE_KEY, true)
+        run?.()
+      }}
+      body={<DeviceNotice />}
+    />
+  )
+
+  return { ready: seen !== null, start, dialog }
+}
+
+function Option({
+  id,
+  icon,
+  title,
+  badges,
+  children,
+  action,
+  emphasis,
+}: {
+  id: string
+  icon: ReactNode
+  title: string
+  badges: ReactNode
+  children: ReactNode
+  action: ReactNode
+  emphasis?: boolean
+}) {
   return (
-    <section aria-labelledby="device-heading" className="flex flex-col gap-3 rounded-xl border border-ink-700 bg-ink-900 p-4 sm:flex-row sm:items-center sm:gap-4">
-      <Cpu className="hidden size-5 shrink-0 text-volt sm:block" aria-hidden />
+    <section
+      aria-labelledby={id}
+      className={cx(
+        'flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:gap-4',
+        emphasis ? 'border-sky-deep/40 bg-sky/20' : 'border-ink-700 bg-ink-900',
+      )}
+    >
+      <span className="hidden shrink-0 sm:block">{icon}</span>
       <div className="min-w-0 flex-1">
-        <h2 id="device-heading" className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink-100">
-          On-device AI <Badge tone="volt">Free</Badge> <Badge>Experimental</Badge>
-        </h2>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-ink-400">
-          {supported
-            ? 'Sorts photos with a small AI model that runs in this browser. Photos aren’t uploaded.'
-            : 'This browser can’t run the on-device model (it needs Web Workers and WebAssembly).'}
-        </p>
+        <h3 id={id} className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink-100">
+          {title} {badges}
+        </h3>
+        <div className="mt-1 text-[12.5px] leading-relaxed text-ink-400">{children}</div>
       </div>
-      <Button size="sm" variant="secondary" onClick={start} disabled={disabled || !supported || count === 0 || seen === null} className="self-start sm:self-center">
-        <Cpu className="size-3.5" aria-hidden /> {label}
-      </Button>
-      <ConfirmDialog
-        open={noticeOpen}
-        wide
-        title="Organize with on-device AI?"
-        confirmVariant="primary"
-        confirmLabel={`Download model and organize ${count} ${count === 1 ? 'photo' : 'photos'}`}
-        onCancel={() => setNoticeOpen(false)}
-        onConfirm={() => {
-          setNoticeOpen(false)
-          setSeen(true)
-          void kvSet(NOTICE_KEY, true)
-          onRun()
-        }}
-        body={<DeviceNotice />}
-      />
+      <div className="self-start sm:self-center">{action}</div>
     </section>
+  )
+}
+
+export function OnDeviceOption({
+  label,
+  onRun,
+  disabled,
+  busy,
+  primary,
+}: {
+  label: string
+  onRun: () => void
+  disabled?: boolean
+  busy?: boolean
+  primary?: boolean
+}) {
+  return (
+    <Option
+      id="device-heading"
+      emphasis={primary}
+      icon={<Cpu className="size-5 text-volt" aria-hidden />}
+      title="On-device AI"
+      badges={
+        <>
+          {primary && <Badge tone="sky">Recommended</Badge>}
+          <Badge tone="volt">Free</Badge>
+          <Badge>Experimental</Badge>
+        </>
+      }
+      action={
+        <Button size={primary ? 'md' : 'sm'} variant={primary ? 'primary' : 'secondary'} onClick={onRun} disabled={disabled}>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Cpu className="size-4" aria-hidden />} {label}
+        </Button>
+      }
+    >
+      A small AI model looks at each photo right here in your browser and picks a group. Photos aren’t uploaded. The first time, the browser
+      downloads the model (about {DEVICE_MODEL_DOWNLOAD_MB} MB) and keeps it for next time.
+    </Option>
+  )
+}
+
+export function DemoOption({ label, onRun, disabled, primary }: { label: string; onRun: () => void; disabled?: boolean; primary?: boolean }) {
+  return (
+    <Option
+      id="demo-heading"
+      icon={<FlaskConical className="size-5 text-warn" aria-hidden />}
+      title="Demo Mode"
+      badges={<Badge tone="warn">Doesn’t analyze photos</Badge>}
+      action={
+        <Button size={primary ? 'md' : 'sm'} variant={primary ? 'primary' : 'secondary'} onClick={onRun} disabled={disabled}>
+          <FlaskConical className="size-4" aria-hidden /> {label}
+        </Button>
+      }
+    >
+      A fallback for trying the workflow. It places photos into groups with a placeholder rule that doesn’t look at them, so the groups
+      won’t match what’s in the photos.
+    </Option>
   )
 }

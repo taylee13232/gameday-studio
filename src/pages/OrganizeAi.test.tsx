@@ -91,7 +91,7 @@ async function addPhotos(list: string[], total = list.length) {
 
 async function openOrganize(user: ReturnType<typeof userEvent.setup>) {
   renderAt('/organize')
-  const btn = await screen.findByRole('button', { name: live ? 'Organize with AI' : 'Organize photos (demo)' })
+  const btn = await screen.findByRole('button', { name: live ? 'Organize with AI' : 'Organize in Demo Mode' })
   await waitFor(() => expect(btn).toBeEnabled())
   await user.click(btn)
 }

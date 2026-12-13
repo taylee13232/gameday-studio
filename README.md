@@ -53,4 +53,4 @@ Original photos stay on the user's device. When the user chooses "Organize with 
 
 Everything is saved only in this browser. **Delete all GameDay Studio data from this device** on the Dashboard removes it all, including AI settings and the downloaded model. The full security and privacy review is in [docs/SECURITY.md](docs/SECURITY.md).
 
-With **On-device AI**, nothing about the photos leaves the device: the browser downloads the model files from Hugging Face once and runs them locally. The model only picks a group for each photo and can't recognize anyone.
+**On-device AI is the default way to organize photos.** Demo Mode stays available as a fallback that doesn't look at the photos. With on-device AI, nothing about the photos leaves the device: the browser downloads the model files from Hugging Face once and runs them locally. The model only picks a group for each photo and can't recognize anyone.

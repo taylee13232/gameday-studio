@@ -32,8 +32,22 @@ const dot = (a: number[], b: number[]) => {
   return s
 }
 
+/**
+ * A label can have more than one prototype: "crowd" (fans) and "crowd#venue"
+ * (the venue and atmosphere) both mean crowd. One averaged vector would blur the
+ * two, so each is scored on its own and the label takes its best score.
+ */
+export const labelOf = (key: string) => key.split('#')[0]
+
 function best<T extends string>(embed: number[], set: Record<string, number[]>, allowed: readonly T[]): { label: T; margin: number } {
-  const scored = allowed.filter((l) => set[l]).map((l) => [l, dot(embed, set[l])] as const).sort((a, b) => b[1] - a[1])
+  const scores = new Map<T, number>()
+  for (const [key, vec] of Object.entries(set)) {
+    const label = labelOf(key) as T
+    if (!allowed.includes(label)) continue
+    const s = dot(embed, vec)
+    if (s > (scores.get(label) ?? -Infinity)) scores.set(label, s)
+  }
+  const scored = [...scores].sort((a, b) => b[1] - a[1])
   if (scored.length === 0) throw new Error('No prompts for this set.')
   return { label: scored[0][0], margin: scored.length > 1 ? scored[0][1] - scored[1][1] : 1 }
 }

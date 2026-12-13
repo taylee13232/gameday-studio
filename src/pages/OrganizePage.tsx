@@ -15,14 +15,15 @@ import { AlertTriangle, ArrowRight, Check, Cpu, FlaskConical, Images, Loader2, R
 import { CATEGORIES, SETTING_LABELS, SHOT_LABELS } from '../../shared/analysis.ts'
 import type { PhotoAnalysis } from '../../shared/analysis.ts'
 import { AiCostPanel, AnalyzeConfirmDialog } from '../components/ai/AiPanels.tsx'
-import { DevicePanel } from '../components/ai/DevicePanel.tsx'
+import { DemoOption, OnDeviceOption, useDeviceNotice } from '../components/ai/DevicePanel.tsx'
 import { Lightbox } from '../components/photos/Lightbox.tsx'
 import { cx } from '../components/styles.ts'
 import { Badge, Button, ButtonLink, ConfirmDialog, Select } from '../components/ui.tsx'
+import { deviceSupported } from '../lib/device/deviceClassifier.ts'
 import type { PhotoGroup } from '../lib/grouping/strategy.ts'
 import { useAi } from '../state/AiContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
-import type { AnalyzeProgress, AnalyzeScope } from '../state/OrganizeContext.tsx'
+import type { AnalyzeProgress, AnalyzeScope, Engine } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import type { PhotoMeta } from '../state/PhotosContext.tsx'
 
@@ -210,7 +211,9 @@ export function OrganizePage() {
     groups,
     unanalyzed,
     demoCount,
+    aiCount,
     deviceCount,
+    deviceFailed,
     analyses,
     overrides,
     photosById,
@@ -230,7 +233,9 @@ export function OrganizePage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [activeId, setActiveId] = useState<string | null>(null)
   const [viewer, setViewer] = useState<{ ids: string[]; index: number } | null>(null)
-  const [confirmRerun, setConfirmRerun] = useState(false)
+  const [confirmRerun, setConfirmRerun] = useState<Engine | null>(null)
+  const notice = useDeviceNotice()
+  const deviceOk = deviceSupported()
   const [moveTarget, setMoveTarget] = useState('')
   const [announcement, setAnnouncement] = useState('')
 
@@ -258,6 +263,10 @@ export function OrganizePage() {
     if (live) setConfirmAi(scope)
     else void analyze(scope)
   }
+  /** On-device runs show the download notice the first time. */
+  const runDevice = (scope: AnalyzeScope) => notice.start(targetsFor(scope, 'device').length, () => void analyze(scope, 'device'))
+  /** "Re-run" repeats the method that sorted most photos. */
+  const rerunEngine: Engine = deviceOk && deviceCount > 0 && deviceCount >= demoCount + aiCount ? 'device' : 'server'
 
   const onDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id))
   const onDragEnd = (e: DragEndEvent) => {
@@ -303,7 +312,7 @@ export function OrganizePage() {
               <Undo2 className="size-3.5" aria-hidden /> Undo my moves
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setConfirmRerun(true)} disabled={analyzing}>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmRerun(rerunEngine)} disabled={analyzing}>
             <RotateCcw className="size-3.5" aria-hidden /> Re-run
           </Button>
         </div>
@@ -330,9 +339,9 @@ export function OrganizePage() {
   }
 
   const nothingYet = organizedCount === 0
-  const showDemo = !live && (demoCount > 0 || (nothingYet && !analyzing))
-  const deviceTargets = targetsFor(deviceCount > 0 || nothingYet ? 'all' : 'new', 'device')
+  const showDemo = !live && demoCount > 0
   const devicePending = targetsFor('new', 'device').length
+  const fallbackScope: AnalyzeScope = nothingYet ? 'all' : 'new'
   /** In AI mode, photos without AI results (new ones and demo placeholders). */
   const pending = live ? targetsFor('new') : unanalyzed
   const pendingDemo = live ? pending.filter((m) => analyses[m.id]?.source === 'demo').length : 0
@@ -346,9 +355,29 @@ export function OrganizePage() {
         {deviceCount > 0 && <DeviceBanner count={deviceCount} />}
 
         {error && (
-          <p role="alert" className="flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-4 py-3 text-[13px] text-bad">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
-          </p>
+          <div className="flex flex-col gap-3 rounded-lg border border-bad/30 bg-bad/10 px-4 py-3 sm:flex-row sm:items-center">
+            <p role="alert" className="flex flex-1 items-start gap-2 text-[13px] text-bad">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
+            </p>
+            {deviceFailed && !analyzing && (
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => runDevice(fallbackScope)}>
+                  <RotateCcw className="size-3.5" aria-hidden /> Try again
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => run(fallbackScope)}>
+                  {live ? (
+                    <>
+                      <Sparkles className="size-3.5" aria-hidden /> Organize with AI instead
+                    </>
+                  ) : (
+                    <>
+                      <FlaskConical className="size-3.5" aria-hidden /> Use Demo Mode instead
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
         )}
 
         {progress && <ProgressBar progress={progress} live={live} onStop={cancelAnalyze} />}
@@ -363,11 +392,40 @@ export function OrganizePage() {
                 placed side by side, and you can move any photo to a different group.
               </p>
             </div>
-            <Button variant="primary" onClick={() => run('all')} disabled={analyzing || aiStatus === 'checking'}>
-              {analyzing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
-              {analyzing ? 'Organizing…' : live ? 'Organize with AI' : 'Organize photos (demo)'}
-            </Button>
-            {live && <p className="text-[12px] text-ink-500">You’ll see the estimated cost and what is shared before anything is sent.</p>}
+            <div className="flex w-full flex-col gap-3">
+              {deviceOk ? (
+                <OnDeviceOption
+                  primary
+                  label={analyzing && progress?.engine === 'device' ? 'Organizing…' : 'Organize on this device'}
+                  busy={analyzing && progress?.engine === 'device'}
+                  disabled={analyzing || !notice.ready}
+                  onRun={() => runDevice('all')}
+                />
+              ) : (
+                <p role="note" className="rounded-lg border border-ink-600 bg-ink-800 px-4 py-3 text-[13px] text-ink-300">
+                  This browser can’t run on-device AI (it needs Web Workers and WebAssembly), so {live ? 'AI or Demo Mode' : 'only Demo Mode'} is
+                  available here.
+                </p>
+              )}
+              {live ? (
+                <div className="flex flex-col gap-2 rounded-xl border border-ink-700 bg-ink-900 p-4 sm:flex-row sm:items-center sm:gap-4">
+                  <p className="flex-1 text-[12.5px] leading-relaxed text-ink-400">
+                    <span className="font-semibold text-ink-100">AI service</span> · Sends resized copies to the AI provider. You’ll see the
+                    estimated cost and what is shared before anything is sent.
+                  </p>
+                  <Button variant={deviceOk ? 'secondary' : 'primary'} size={deviceOk ? 'sm' : 'md'} onClick={() => run('all')} disabled={analyzing}>
+                    <Sparkles className="size-4" aria-hidden /> Organize with AI
+                  </Button>
+                </div>
+              ) : (
+                <DemoOption
+                  primary={!deviceOk}
+                  label={analyzing && progress?.engine === 'server' ? 'Organizing…' : 'Organize in Demo Mode'}
+                  disabled={analyzing || aiStatus === 'checking'}
+                  onRun={() => run('all')}
+                />
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -380,9 +438,16 @@ export function OrganizePage() {
                       : `${pending.length === 1 ? '1 photo isn’t' : `${pending.length} photos aren’t`} organized yet.`
                     : `${pending.length === 1 ? '1 new photo isn’t' : `${pending.length} new photos aren’t`} organized yet.`}
                 </p>
-                <Button size="sm" variant="primary" onClick={() => run('new')} disabled={analyzing}>
-                  {live ? 'Organize with AI' : 'Organize new photos'}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {deviceOk && (
+                    <Button size="sm" variant="primary" onClick={() => runDevice('new')} disabled={analyzing || !notice.ready}>
+                      <Cpu className="size-3.5" aria-hidden /> Organize {devicePending} on this device
+                    </Button>
+                  )}
+                  <Button size="sm" variant={deviceOk ? 'secondary' : 'primary'} onClick={() => run('new')} disabled={analyzing}>
+                    {live ? 'Organize with AI' : deviceOk ? 'Use Demo Mode' : 'Organize new photos'}
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -480,12 +545,19 @@ export function OrganizePage() {
           </>
         )}
 
-        <DevicePanel
-          count={devicePending > 0 ? devicePending : deviceTargets.length}
-          label={nothingYet ? 'Organize on this device' : devicePending > 0 ? `Organize ${devicePending} on this device` : 'Re-run on this device'}
-          disabled={analyzing}
-          onRun={() => void analyze(devicePending > 0 ? 'new' : 'all', 'device')}
-        />
+        {!nothingYet && deviceOk && (
+          <section aria-labelledby="method-heading" className="flex flex-col gap-3">
+            <h2 id="method-heading" className="eyebrow">
+              Organizing method
+            </h2>
+            <OnDeviceOption
+              label={devicePending > 0 ? `Organize ${devicePending} on this device` : 'Re-run on this device'}
+              disabled={analyzing || !notice.ready}
+              onRun={() => (devicePending > 0 ? runDevice('new') : setConfirmRerun('device'))}
+            />
+            {!live && <DemoOption label="Re-run in Demo Mode" disabled={analyzing} onRun={() => setConfirmRerun('server')} />}
+          </section>
+        )}
 
         <AiCostPanel photos={allPhotos} />
       </div>
@@ -520,20 +592,26 @@ export function OrganizePage() {
       />
 
       <ConfirmDialog
-        open={confirmRerun}
+        open={confirmRerun !== null}
         title="Re-run organization?"
         body={
-          live
-            ? 'All photos will be analyzed by AI again, which costs the same as the first time. You’ll see the estimate next. Photos you moved by hand stay where you put them.'
-            : 'All photos will be grouped again. Photos you moved by hand stay where you put them.'
+          confirmRerun === 'device'
+            ? 'All photos will be sorted again by the on-device AI in this browser. Photos you moved by hand stay where you put them.'
+            : live
+              ? 'All photos will be analyzed by AI again, which costs the same as the first time. You’ll see the estimate next. Photos you moved by hand stay where you put them.'
+              : 'All photos will be placed in groups again by Demo Mode, which doesn’t look at the photos. Photos you moved by hand stay where you put them.'
         }
-        confirmLabel={live ? 'Continue' : 'Re-run'}
-        onCancel={() => setConfirmRerun(false)}
+        confirmLabel={live && confirmRerun === 'server' ? 'Continue' : 'Re-run'}
+        onCancel={() => setConfirmRerun(null)}
         onConfirm={() => {
-          setConfirmRerun(false)
-          run('all')
+          const engine = confirmRerun
+          setConfirmRerun(null)
+          if (engine === 'device') runDevice('all')
+          else run('all')
         }}
       />
+
+      {notice.dialog}
     </div>
   )
 }

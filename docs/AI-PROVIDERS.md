@@ -72,6 +72,8 @@ CLIP compares a photo with short text labels, such as "a photo of fans cheering 
 
 ## Prototype results: in-browser CLIP
 
+> **Update 2026-12-13:** on-device AI is now the default organizer. The category descriptions were aligned with the app's definitions (venue and atmosphere count as Crowd) and a group can have several prototypes. On a 98-photo labeled set: 62/98 (63%) before, 83/98 (85%) after; crowd placed in Other dropped from 21 to 1. The prompts were chosen using these photos, so expect lower on new ones. Details in [PLAN.md](PLAN.md).
+
 **What was built**
 - Model: `Xenova/clip-vit-base-patch32` (MIT), image half only, 4-bit weights (`q4`), pinned to one revision. Library: Transformers.js 4.3.2 (Apache-2.0).
 - The text side of CLIP isn't shipped. The label prompts are turned into embeddings ahead of time by `scripts/clip-prompts.mjs`, which writes `src/lib/device/clipPrompts.json` (73 KB). The browser only runs the image model.
@@ -82,7 +84,7 @@ CLIP compares a photo with short text labels, such as "a photo of fans cheering 
 
 | Check | Result |
 |---|---|
-| Accuracy, 41 hand-labeled test photos | 33 of 41 (80%), the same in Chrome as in Node |
+| Accuracy, 41 hand-labeled test photos | 33 of 41 (80%), the same in Chrome as in Node (first prompts; see the update below) |
 | Model download, first use | 63.7 MB from Hugging Face, then cached |
 | Time per photo | about 270 ms (single thread) |
 | 41 photos, first use, including download | about 13 s |

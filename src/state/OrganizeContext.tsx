@@ -66,6 +66,8 @@ interface OrganizeValue {
   error: string | null
   /** Photos the last run couldn't analyze. */
   failedCount: number
+  /** The last on-device run couldn't load or run the model (Demo Mode is the way out). */
+  deviceFailed: boolean
   /** The photos a run would analyze, for estimates. */
   targetsFor: (scope: AnalyzeScope, engine?: Engine) => PhotoMeta[]
   analyze: (scope: AnalyzeScope, engine?: Engine) => Promise<void>
@@ -128,6 +130,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<AnalyzeProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [failedCount, setFailedCount] = useState(0)
+  const [deviceFailed, setDeviceFailed] = useState(false)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const stateRef = useRef<StoredOrganize | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -242,6 +245,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       setAnalyzing(true)
       setError(null)
       setFailedCount(0)
+      setDeviceFailed(false)
       setProgress({ done: 0, total: targets.length, engine })
       let done = 0
       let failed = 0
@@ -348,8 +352,9 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) {
           setError('Stopped. Photos analyzed before you stopped are kept.')
         } else if (engine === 'device' && !(err instanceof RunError)) {
+          setDeviceFailed(true)
           setError(
-            `On-device AI couldn’t run in this browser${err instanceof Error && err.message ? ` (${err.message.slice(0, 160)})` : ''}. Your photos are unchanged. You can try again, or use the other option.`,
+            `On-device AI couldn’t load or run in this browser${err instanceof Error && err.message ? ` (${err.message.slice(0, 160)})` : ''}. Photos already sorted are kept. Check your connection and try again, or use Demo Mode instead.`,
           )
         } else if (err instanceof RunError) {
           if (err.code === 'mode-mismatch') void refreshStatus()
@@ -397,6 +402,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
     persist(null)
     setError(null)
     setFailedCount(0)
+    setDeviceFailed(false)
     await saveQueue.current
   }, [persist])
 
@@ -416,6 +422,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       progress,
       error,
       failedCount,
+      deviceFailed,
       targetsFor,
       analyze,
       cancelAnalyze,
@@ -439,6 +446,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       progress,
       error,
       failedCount,
+      deviceFailed,
       targetsFor,
       analyze,
       cancelAnalyze,

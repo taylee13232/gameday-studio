@@ -268,7 +268,7 @@ These are limits for publishing through each platform's API, and the apps may di
 
 
 ## Implementation notes (on-device AI, approved 2026-12-12)
-- Optional third way to organize, next to demo mode and Claude: "On-device AI (Free, Experimental)" on the Organize page. Full details and measurements are in [AI-PROVIDERS.md](AI-PROVIDERS.md#prototype-results-in-browser-clip).
+- Originally an optional third way to organize (made the default on 2026-12-13, see below): "On-device AI (Free, Experimental)" on the Organize page. Full details and measurements are in [AI-PROVIDERS.md](AI-PROVIDERS.md#prototype-results-in-browser-clip).
 - CLIP's image model runs in a Web Worker (WebAssembly, 4-bit weights, pinned revision). Text prompts are pre-computed. Only the resized analysis copies are classified, never the originals.
 - A one-time notice (`device:notice:v1`) explains the 64 MB download, that photos stay on the device, the measured accuracy, and that it sorts only and can't recognize anyone.
 - Progress shows the download, then photos. Stop keeps photos already sorted. Results are saved every 5 photos with source `device` and labeled "ON-DEVICE AI (experimental)".
@@ -319,6 +319,38 @@ Full review and deployment checklist: [SECURITY.md](SECURITY.md).
   - The CSP blocked the on-device AI.
   - Low-contrast text.
   - A 5 px sideways scroll on the Dashboard in WebKit and Firefox.
+
+## Implementation notes (on-device AI as the default organizer, 2026-12-13)
+- Requested after testing the live site: on-device AI is now the main way to organize, and Demo Mode is a clearly labeled fallback.
+- Organize page, before anything is sorted:
+  - **On-device AI** is the first option, marked Recommended, with the main button "Organize on this device". It explains, next to the button, that a small model runs in the browser, photos aren't uploaded, and the first use downloads about 64 MB. The one-time notice with full details still appears before the first download.
+  - **Demo Mode** is below it, labeled "Doesn't analyze photos", explaining that a placeholder rule places photos without looking at them.
+  - In a browser that can't run the model (no Web Workers or WebAssembly), a note says so and Demo Mode becomes the main button.
+- If the model can't load or run, the error offers **Try again** and **Use Demo Mode instead**.
+- After sorting:
+  - New photos are offered to on-device AI first ("Organize N on this device"), with "Use Demo Mode" beside it.
+  - "Re-run" repeats the method that sorted most photos, after a confirmation.
+  - An "Organizing method" panel offers both methods. Re-running in Demo Mode asks first, because it replaces the on-device groups.
+- Unchanged: categories, manual moves (kept on re-run), undo, saved sessions, the Claude path (still behind the access code, off in production), privacy notices.
+
+**Crowd classification:**
+- The reported mistake was a crowd/atmosphere photo placed in Other.
+- Cause: the on-device descriptions for Other ("an empty stadium or arena", "a photo of a venue with no people", signs) contradicted the app's own definitions. The category list and the AI prompt both put "the venue and atmosphere" under Crowd, and warm-ups, posed photos, details and travel under Other.
+- Fix:
+  - The descriptions now follow those definitions.
+  - A group can have more than one prototype. Crowd has one for fans and one for the venue and atmosphere; Other has one for warm-ups, posed photos and travel, and one for close-up details. Each prototype is scored on its own, and a group takes its best score.
+- Measured with the app's own classifier on 98 hand-labeled public photos (labels follow the app's definitions):
+  - Overall: 62/98 (63%) before, 83/98 (85%) after.
+  - Crowd: 30/53 → 50/53. Crowd placed in Other: 21 → 1.
+  - Other groups: unchanged or better. Game action 14/21 → 15/21; bench 4/4, celebration 3/3, coaching 6/7 and other 5/10 all unchanged.
+  - Photos of fans only (no venue-only shots): 26/30 → 28/30.
+  - No photo that was right before is wrong now.
+- Caveats:
+  - The descriptions were chosen using these same 98 photos (39 of them were first kept aside, but they were also looked at before the final choice). The numbers are therefore optimistic for new photos.
+  - Venue-only shots make up much of the crowd gain.
+  - The photos are public, mostly professional ones, not the user's own game photos.
+  - Weakest remaining area: warm-ups and posed photos (Other 5/10) often go to coaching, celebration or game action.
+- Regression test: `src/lib/device/classify.test.ts` checks 12 real photos through stored model embeddings (numbers only, no images; public, freely licensed photos; no names). That includes three crowd photos that went to Other before, among them a tailgate crowd like the reported one. The test fails on the old descriptions and passes on the new ones.
 
 ## Implementation notes (Stage 8: deployment, demo only)
 - Cloudflare Workers Builds connected to `taylee13232/gameday-studio`, production branch `main`, Workers Free plan.
