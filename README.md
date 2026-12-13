@@ -4,7 +4,7 @@ A workspace for sports information and athletic communications staff. Upload gam
 
 BMIS 235 final project. The approved plan and stage roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
-> **Status: Stage 6 (full workflow built: setup, upload, organize, captions, final posts and ZIP export; AI paths not yet run against the real AI service).** Without an AI key the app runs in **demo mode**: photos are grouped by placeholder logic and captions are filled in from templates using only the game details you entered. Both are clearly labeled as not AI-generated, and no photos are sent anywhere. With a key, "Organize with AI" sends resized copies to Claude Haiku 5.5 after the user agrees, and captions are written by the same model from the game details and text descriptions. The AI paths have been tested only against mocked responses; they still need a real key to verify quality and real costs. Finished posts export as a ZIP (photos plus captions), built on the device. Free and local alternatives to the paid API are compared in [docs/AI-PROVIDERS.md](docs/AI-PROVIDERS.md).
+> **Status: Stage 6 (full workflow built: setup, upload, organize, captions, final posts and ZIP export; AI paths not yet run against the real AI service).** Without an AI key the app runs in **demo mode**: photos are grouped by placeholder logic and captions are filled in from templates using only the game details you entered. Both are clearly labeled as not AI-generated, and no photos are sent anywhere. With a key, "Organize with AI" sends resized copies to Claude Haiku 5.5 after the user agrees, and captions are written by the same model from the game details and text descriptions. The AI paths have been tested only against mocked responses; they still need a real key to verify quality and real costs. Finished posts export as a ZIP (photos plus captions), built on the device. An optional, experimental **On-device AI** mode sorts photos with a small open model (CLIP) that runs in the browser: free, no photos uploaded, about a 64 MB one-time model download, 33 of 41 correct in our test. Free and local alternatives to the paid API, and the on-device results, are in [docs/AI-PROVIDERS.md](docs/AI-PROVIDERS.md).
 
 ## Tech stack
 
@@ -31,7 +31,7 @@ Open http://localhost:5173. You should see the dashboard, with **AI: Demo mode**
 | `npm run typecheck` | Checks types across the app, the Worker, and the config |
 | `npm run lint` | Lints the code |
 | `npm test` | Runs the automated tests (validation, on-device saving, server routes, AI request limits, pricing, grouping, and the Game Setup, Upload and Organize flows; no real AI calls) |
-| `npm run build` | Production build (output in `.cloudflare/`) |
+| `npm run build` | Production build (output in `.cloudflare/`); fails if any file is over Cloudflare's 25 MiB limit |
 | `npm run preview` | Builds, then serves the production build locally |
 
 There is intentionally **no deploy script**. Deployment happens through the GitHub-connected Cloudflare build, set up in Stage 8 only with approval.
@@ -48,3 +48,5 @@ There is intentionally **no deploy script**. Deployment happens through the GitH
 ## Privacy
 
 Original photos stay on the user's device. When the user chooses "Organize with AI" and agrees to the notice, resized copies (at most 1200 px, location and camera metadata removed) go through the Worker to Anthropic. The Worker doesn't store or log them. The AI is instructed to describe what is happening, never who; jersey numbers are also filtered out of its text.
+
+With **On-device AI**, nothing about the photos leaves the device: the browser downloads the model files from Hugging Face once and runs them locally. The model only picks a group for each photo and can't recognize anyone.

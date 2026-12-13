@@ -11,17 +11,18 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { AlertTriangle, ArrowRight, Check, FlaskConical, Images, Loader2, RotateCcw, Sparkles, Square, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, Cpu, FlaskConical, Images, Loader2, RotateCcw, Sparkles, Square, Undo2 } from 'lucide-react'
 import { CATEGORIES, SETTING_LABELS, SHOT_LABELS } from '../../shared/analysis.ts'
 import type { PhotoAnalysis } from '../../shared/analysis.ts'
 import { AiCostPanel, AnalyzeConfirmDialog } from '../components/ai/AiPanels.tsx'
+import { DevicePanel } from '../components/ai/DevicePanel.tsx'
 import { Lightbox } from '../components/photos/Lightbox.tsx'
 import { cx } from '../components/styles.ts'
 import { Badge, Button, ButtonLink, ConfirmDialog, Select } from '../components/ui.tsx'
 import type { PhotoGroup } from '../lib/grouping/strategy.ts'
 import { useAi } from '../state/AiContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
-import type { AnalyzeScope } from '../state/OrganizeContext.tsx'
+import type { AnalyzeProgress, AnalyzeScope } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import type { PhotoMeta } from '../state/PhotosContext.tsx'
 
@@ -40,6 +41,21 @@ function DemoBanner() {
   )
 }
 
+function DeviceBanner({ count }: { count: number }) {
+  return (
+    <div role="note" className="flex gap-3 rounded-xl border border-volt/30 bg-volt/[0.05] p-4">
+      <Cpu className="mt-0.5 size-5 shrink-0 text-volt" aria-hidden />
+      <div className="text-[13px] leading-relaxed">
+        <p className="font-semibold tracking-wide text-volt">ON-DEVICE AI (experimental)</p>
+        <p className="mt-1 text-ink-300">
+          {count === 1 ? '1 photo was' : `${count} photos were`} sorted by a small AI model running in this browser. The photos weren’t
+          uploaded. It’s right most of the time but not always, so check each group and move any photo that doesn’t fit.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function attributeLine(a: PhotoAnalysis | undefined): string {
   if (!a) return ''
   const shot = SHOT_LABELS[a.attributes.shotType] ?? ''
@@ -47,20 +63,34 @@ function attributeLine(a: PhotoAnalysis | undefined): string {
   return `${shot} · ${SETTING_LABELS[a.attributes.setting] ?? ''}`
 }
 
-function ProgressBar({ done, total, live, onStop }: { done: number; total: number; live: boolean; onStop: () => void }) {
-  const pct = total ? Math.round((done / total) * 100) : 0
+function ProgressBar({ progress, live, onStop }: { progress: AnalyzeProgress; live: boolean; onStop: () => void }) {
+  const { done, total, engine, download } = progress
+  const device = engine === 'device'
+  const pct = download
+    ? download.totalBytes
+      ? Math.round((download.loadedBytes / download.totalBytes) * 100)
+      : 0
+    : total
+      ? Math.round((done / total) * 100)
+      : 0
+  const mb = (b: number) => (b / 1024 / 1024).toFixed(0)
+  const label = download
+    ? download.totalBytes
+      ? `Downloading the on-device AI model (one time): ${mb(download.loadedBytes)} of ${mb(download.totalBytes)} MB`
+      : 'Getting the on-device AI model ready…'
+    : `${device ? 'Analyzing on this device' : live ? 'Analyzing with AI' : 'Organizing'}: ${done} of ${total} photos`
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-ink-600 bg-ink-850 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex-1">
         <p className="flex items-center gap-2 text-[13px] text-ink-200" role="status">
           <Loader2 className="size-3.5 animate-spin text-volt" aria-hidden />
-          {live ? 'Analyzing with AI' : 'Organizing'}: {done} of {total} photos
+          {label}
         </p>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700" aria-hidden>
           <div className="h-full rounded-full bg-volt transition-[width]" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      {live && (
+      {(live || device) && (
         <Button size="sm" variant="ghost" onClick={onStop}>
           <Square className="size-3.5" aria-hidden /> Stop
         </Button>
@@ -180,6 +210,7 @@ export function OrganizePage() {
     groups,
     unanalyzed,
     demoCount,
+    deviceCount,
     analyses,
     overrides,
     photosById,
@@ -299,7 +330,9 @@ export function OrganizePage() {
   }
 
   const nothingYet = organizedCount === 0
-  const showDemo = !live && (demoCount > 0 || nothingYet)
+  const showDemo = !live && (demoCount > 0 || (nothingYet && !analyzing))
+  const deviceTargets = targetsFor(deviceCount > 0 || nothingYet ? 'all' : 'new', 'device')
+  const devicePending = targetsFor('new', 'device').length
   /** In AI mode, photos without AI results (new ones and demo placeholders). */
   const pending = live ? targetsFor('new') : unanalyzed
   const pendingDemo = live ? pending.filter((m) => analyses[m.id]?.source === 'demo').length : 0
@@ -310,6 +343,7 @@ export function OrganizePage() {
       {header}
       <div className="flex flex-col gap-5">
         {showDemo && <DemoBanner />}
+        {deviceCount > 0 && <DeviceBanner count={deviceCount} />}
 
         {error && (
           <p role="alert" className="flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-4 py-3 text-[13px] text-bad">
@@ -317,7 +351,7 @@ export function OrganizePage() {
           </p>
         )}
 
-        {progress && <ProgressBar done={progress.done} total={progress.total} live={live} onStop={cancelAnalyze} />}
+        {progress && <ProgressBar progress={progress} live={live} onStop={cancelAnalyze} />}
 
         {nothingYet ? (
           <div className="flex flex-col items-start gap-4 rounded-xl border border-ink-700 bg-ink-850 p-6 sm:p-8">
@@ -445,6 +479,13 @@ export function OrganizePage() {
             </div>
           </>
         )}
+
+        <DevicePanel
+          count={devicePending > 0 ? devicePending : deviceTargets.length}
+          label={nothingYet ? 'Organize on this device' : devicePending > 0 ? `Organize ${devicePending} on this device` : 'Re-run on this device'}
+          disabled={analyzing}
+          onRun={() => void analyze(devicePending > 0 ? 'new' : 'all', 'device')}
+        />
 
         <AiCostPanel photos={allPhotos} />
       </div>

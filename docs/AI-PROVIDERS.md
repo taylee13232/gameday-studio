@@ -9,7 +9,7 @@ Researched 2026-12-12 from each provider's official documentation (sources at th
 - **For a hosted model**, **Cloudflare Workers AI** has a daily free allowance and runs inside our existing Cloudflare setup with no extra API key. Whether that allowance is enough per game has to be measured first.
 - **For captions**, the current templates are already free and can only use the user's own facts. AI would mainly make captions mention what's in the photos.
 
-Nothing here has been switched on. Changing the AI provider changes the approved architecture, so it needs your decision (questions at the end).
+**Update (approved and built):** the in-browser CLIP mode now exists as an optional, experimental "On-device AI" option on the Organize page. Results are under [Prototype results](#prototype-results-in-browser-clip). Demo mode and the Claude integration are unchanged. Workers AI is still only researched; it will be measured in Stage 8 with one non-sensitive test image, after confirming the test stays within the free allowance.
 
 ## What GameDay Studio needs from AI
 
@@ -65,10 +65,39 @@ CLIP compares a photo with short text labels, such as "a photo of fans cheering 
 3. **Measure Workers AI** (one photo, free) when Cloudflare is connected for deployment in Stage 8. If the daily allowance covers a typical game (30–100 photos), add it as a free hosted option that also writes descriptions and AI captions.
 4. **Don't use** the Gemini free tier (training and human review of photos), OpenRouter free models (unclear logging, tiny limits), or Ollama for real users (it can't be reached from a hosted site).
 
-## Decisions needed from you
+## Decisions (made 2026-12-12)
 
-- Should I build an **in-browser CLIP prototype** as a free on-device mode? This adds an AI mode, which is an architecture change.
-- When we reach Stage 8 and connect Cloudflare, should I **measure Workers AI** with a test photo within the free allowance?
+- In-browser CLIP prototype: **approved and built** (below).
+- Workers AI: **approved for Stage 8**, one non-sensitive test image, only after confirming the test is inside the free allowance. No real student-athlete photos.
+
+## Prototype results: in-browser CLIP
+
+**What was built**
+- Model: `Xenova/clip-vit-base-patch32` (MIT), image half only, 4-bit weights (`q4`), pinned to one revision. Library: Transformers.js 4.3.2 (Apache-2.0).
+- The text side of CLIP isn't shipped. The label prompts are turned into embeddings ahead of time by `scripts/clip-prompts.mjs`, which writes `src/lib/device/clipPrompts.json` (73 KB). The browser only runs the image model.
+- The model runs in a Web Worker using WebAssembly. The WebAssembly runtime (14 MB) is served by the app itself. WebGPU isn't used, because its runtime file (27 MB) is over Cloudflare's 25 MiB per-file limit. `npm run build` now fails if any file exceeds that limit.
+- Each photo gets a group plus shot type, setting and group size. It gets no description: CLIP can't write sentences.
+
+**Measured** (on a MacBook, headless Chrome, production build)
+
+| Check | Result |
+|---|---|
+| Accuracy, 41 hand-labeled test photos | 33 of 41 (80%), the same in Chrome as in Node |
+| Model download, first use | 63.7 MB from Hugging Face, then cached |
+| Time per photo | about 270 ms (single thread) |
+| 41 photos, first use, including download | about 13 s |
+| 41 photos, model cached | about 11 s |
+| Data sent anywhere | none: only GET requests, to this app and Hugging Face's model files |
+
+Earlier comparison in Node across weight formats: 8-bit 33/41, 4-bit 33/41, bnb4 34/41, 16-bit 32/41. 4-bit was chosen as the smallest download without losing accuracy.
+
+**Typical mistakes:** busy game action sometimes reads as a celebration, fans near a bench read as bench, and empty stadiums or signs (labeled "other") read as crowd.
+
+**Test photos:** freely licensed Wikimedia Commons photos of adult and professional athletes, kept on the development machine only and never committed. No student-athlete photos were used.
+
+**Not yet tested:** phones and tablets, Safari, Firefox, and real game photos from our own events. Speed on older phones will be slower.
+
+**Where it stands:** it's offered as an experimental option, with a notice before first use. It doesn't replace demo mode as the default, and it never overwrites Claude results. Making it the default is a decision for later, once it has been tried on real game photos and on phones.
 
 ## Sources (official, checked 2026-12-12)
 

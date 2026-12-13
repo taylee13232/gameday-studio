@@ -165,11 +165,11 @@ describe('Organize page', () => {
     await user.click(screen.getByRole('button', { name: 'Move' }))
     const movedTo = groupOf('x.jpg')
 
-    await user.click(screen.getByRole('button', { name: /re-run/i }))
+    await user.click(screen.getByRole('button', { name: 'Re-run' }))
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Re-run' }))
     await waitFor(() => expect(analyzeCalls()).toHaveLength(2))
-    await waitFor(() => expect(screen.getByRole('button', { name: /re-run/i })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run' })).toBeEnabled())
     expect(groupOf('x.jpg')).toBe(movedTo)
   })
 

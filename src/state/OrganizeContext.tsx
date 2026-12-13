@@ -4,6 +4,7 @@
 // Demo mode sends the server only photo ids and sizes, never image data.
 // Live (AI) mode sends the resized copies made at upload (at most 1200 px, no
 // location data), in small batches, and only after the user has agreed.
+// On-device mode runs a small AI model in this browser: photos aren't sent anywhere.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ANALYZE_META_FIELD, CATEGORY_IDS, analyzeImageField } from '../../shared/analysis.ts'
@@ -12,6 +13,8 @@ import { categoryStrategy } from '../lib/grouping/strategy.ts'
 import type { GroupablePhoto, PhotoGroup } from '../lib/grouping/strategy.ts'
 import { photoKey } from '../lib/photos/storageKeys.ts'
 import { kvDelete, kvGet, kvGetMany, kvSet } from '../lib/storage/db.ts'
+import { classifyOnDevice, loadDeviceModel, stopDevice } from '../lib/device/deviceClassifier.ts'
+import { toDeviceAnalysis } from '../lib/device/classify.ts'
 import { useAi } from './AiContext.tsx'
 import { usePhotos } from './PhotosContext.tsx'
 import type { PhotoMeta } from './PhotosContext.tsx'
@@ -19,11 +22,13 @@ import type { PhotoMeta } from './PhotosContext.tsx'
 const ORGANIZE_KEY = 'organize:v1'
 const DEMO_CHUNK = 50
 const LIVE_CONCURRENCY = 2
+/** On-device results are saved after every few photos. */
+const DEVICE_CHUNK = 5
 
 interface StoredOrganize {
   schemaVersion: 1
   /** Mode of the most recent run. Each analysis also records its own source. */
-  mode: 'demo' | 'live'
+  mode: 'demo' | 'live' | 'device'
   analyses: Record<string, PhotoAnalysis>
   /** photoId -> groupId, for photos the user moved by hand. */
   overrides: Record<string, string>
@@ -32,20 +37,27 @@ interface StoredOrganize {
 
 export type AnalyzeScope = 'new' | 'all'
 
+/** server: demo or Claude, depending on the server. device: on-device AI in this browser. */
+export type Engine = 'server' | 'device'
+
 export interface AnalyzeProgress {
   done: number
   total: number
+  engine: Engine
+  /** On-device only: model download, before analysis starts. */
+  download?: { loadedBytes: number; totalBytes: number }
 }
 
 interface OrganizeValue {
   loaded: boolean
-  mode: 'demo' | 'live' | null
+  mode: 'demo' | 'live' | 'device' | null
   groups: PhotoGroup[]
   /** Saved photos that have no analysis yet. */
   unanalyzed: PhotoMeta[]
   /** Photos whose groups are demo placeholders. */
   demoCount: number
   aiCount: number
+  deviceCount: number
   analyses: Record<string, PhotoAnalysis>
   overrides: Record<string, string>
   photosById: Record<string, PhotoMeta>
@@ -55,8 +67,8 @@ interface OrganizeValue {
   /** Photos the last run couldn't analyze. */
   failedCount: number
   /** The photos a run would analyze, for estimates. */
-  targetsFor: (scope: AnalyzeScope) => PhotoMeta[]
-  analyze: (scope: AnalyzeScope) => Promise<void>
+  targetsFor: (scope: AnalyzeScope, engine?: Engine) => PhotoMeta[]
+  analyze: (scope: AnalyzeScope, engine?: Engine) => Promise<void>
   cancelAnalyze: () => void
   movePhotos: (ids: string[], groupId: string) => void
   undoMoves: () => void
@@ -73,7 +85,7 @@ function isAnalysis(a: unknown): a is PhotoAnalysis {
     (CATEGORY_IDS as string[]).includes(x.category) &&
     typeof x.description === 'string' &&
     !!x.attributes &&
-    (x.source === 'demo' || x.source === 'ai')
+    (x.source === 'demo' || x.source === 'ai' || x.source === 'device')
   )
 }
 
@@ -187,10 +199,17 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
   const unanalyzed = useMemo(() => ready.filter((m) => !analyses[m.id]), [ready, analyses])
   const demoCount = useMemo(() => ready.filter((m) => analyses[m.id]?.source === 'demo').length, [ready, analyses])
   const aiCount = useMemo(() => ready.filter((m) => analyses[m.id]?.source === 'ai').length, [ready, analyses])
+  const deviceCount = useMemo(() => ready.filter((m) => analyses[m.id]?.source === 'device').length, [ready, analyses])
 
   const targetsFor = useCallback(
-    (scope: AnalyzeScope): PhotoMeta[] => {
+    (scope: AnalyzeScope, engine: Engine = 'server'): PhotoMeta[] => {
       const current = stateRef.current?.analyses ?? analyses
+      if (engine === 'device') {
+        // On-device never overwrites Claude results; "new" also upgrades demo placeholders.
+        return scope === 'all'
+          ? ready.filter((m) => current[m.id]?.source !== 'ai')
+          : ready.filter((m) => !current[m.id] || current[m.id].source === 'demo')
+      }
       if (aiStatus === 'live') {
         // AI mode: "new" also upgrades demo placeholders.
         return scope === 'all' ? ready : ready.filter((m) => !current[m.id] || current[m.id].source === 'demo')
@@ -203,7 +222,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
 
   /** Saves a batch of results right away, so finished work survives a cancel or error. */
   const mergeResults = useCallback(
-    (results: PhotoAnalysis[], mode: 'demo' | 'live') => {
+    (results: PhotoAnalysis[], mode: 'demo' | 'live' | 'device') => {
       if (results.length === 0) return
       const prev = stateRef.current
       const nextAnalyses = { ...(prev?.analyses ?? {}) }
@@ -214,25 +233,58 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
   )
 
   const analyze = useCallback(
-    async (scope: AnalyzeScope) => {
+    async (scope: AnalyzeScope, engine: Engine = 'server') => {
       if (abortRef.current) return
-      const targets = targetsFor(scope)
+      const targets = targetsFor(scope, engine)
       if (targets.length === 0) return
       const controller = new AbortController()
       abortRef.current = controller
       setAnalyzing(true)
       setError(null)
       setFailedCount(0)
-      setProgress({ done: 0, total: targets.length })
+      setProgress({ done: 0, total: targets.length, engine })
       let done = 0
       let failed = 0
       const tick = (n: number) => {
         done += n
-        setProgress({ done, total: targets.length })
+        setProgress({ done, total: targets.length, engine })
       }
 
       try {
-        if (aiStatus !== 'live') {
+        if (engine === 'device') {
+          // On-device AI: photos stay in this browser. Only the model is downloaded.
+          const onAbort = () => stopDevice()
+          controller.signal.addEventListener('abort', onAbort)
+          try {
+            setProgress({ done: 0, total: targets.length, engine, download: { loadedBytes: 0, totalBytes: 0 } })
+            await loadDeviceModel((d) => setProgress({ done: 0, total: targets.length, engine, download: d }))
+            setProgress({ done: 0, total: targets.length, engine })
+            let pending: PhotoAnalysis[] = []
+            for (let i = 0; i < targets.length && !controller.signal.aborted; i += DEVICE_CHUNK) {
+              const chunk = targets.slice(i, i + DEVICE_CHUNK)
+              const blobs = await kvGetMany<Blob>(chunk.map((m) => photoKey(m.id, 'analysis'))).catch(() => {
+                throw new RunError('storage', 'Couldn’t read photos saved on this device.')
+              })
+              for (let j = 0; j < chunk.length && !controller.signal.aborted; j++) {
+                const blob = blobs[j]
+                if (blob instanceof Blob) {
+                  try {
+                    pending.push(toDeviceAnalysis(chunk[j].id, await classifyOnDevice(chunk[j].id, blob)))
+                  } catch {
+                    if (controller.signal.aborted) break
+                    failed++
+                  }
+                } else failed++
+                tick(1)
+              }
+              mergeResults(pending, 'device')
+              pending = []
+            }
+            if (controller.signal.aborted) throw new DOMException('Stopped.', 'AbortError')
+          } finally {
+            controller.signal.removeEventListener('abort', onAbort)
+          }
+        } else if (aiStatus !== 'live') {
           // Demo: ids and sizes only. No image data.
           for (let i = 0; i < targets.length; i += DEMO_CHUNK) {
             const chunk = targets.slice(i, i + DEMO_CHUNK)
@@ -295,6 +347,10 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if (controller.signal.aborted) {
           setError('Stopped. Photos analyzed before you stopped are kept.')
+        } else if (engine === 'device' && !(err instanceof RunError)) {
+          setError(
+            `On-device AI couldn’t run in this browser${err instanceof Error && err.message ? ` (${err.message.slice(0, 160)})` : ''}. Your photos are unchanged. You can try again, or use the other option.`,
+          )
         } else if (err instanceof RunError) {
           if (err.code === 'mode-mismatch') void refreshStatus()
           setError(err.message)
@@ -349,6 +405,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       unanalyzed,
       demoCount,
       aiCount,
+      deviceCount,
       analyses,
       overrides,
       photosById,
@@ -371,6 +428,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
       unanalyzed,
       demoCount,
       aiCount,
+      deviceCount,
       analyses,
       overrides,
       photosById,

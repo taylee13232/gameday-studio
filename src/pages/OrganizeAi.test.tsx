@@ -270,7 +270,7 @@ describe('Organize with AI', () => {
     await user.click(screen.getByRole('button', { name: 'Withdraw agreement' }))
     expect(await kvGet('ai:consent:v1')).toBeUndefined()
 
-    await user.click(screen.getByRole('button', { name: /re-run/i }))
+    await user.click(screen.getByRole('button', { name: 'Re-run' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }))
     dialog = await screen.findByRole('dialog', { name: 'Send photos to Anthropic for AI analysis?' })
     expect(within(dialog).getByRole('button', { name: 'Send 1 photo' })).toBeDisabled()

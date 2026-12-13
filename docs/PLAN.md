@@ -266,3 +266,17 @@ These are limits for publishing through each platform's API, and the apps may di
 - Found and fixed: clearing the caption box removed the editor. An empty caption now stays editable and just isn't exported.
 - Test-only: whole-workflow UI tests sometimes passed the 5-second per-test limit when every file ran in parallel. The limit is now 15 seconds, and 8 full runs in a row passed.
 
+
+## Implementation notes (on-device AI, approved 2026-12-12)
+- Optional third way to organize, next to demo mode and Claude: "On-device AI (Free, Experimental)" on the Organize page. Full details and measurements are in [AI-PROVIDERS.md](AI-PROVIDERS.md#prototype-results-in-browser-clip).
+- CLIP's image model runs in a Web Worker (WebAssembly, 4-bit weights, pinned revision). Text prompts are pre-computed. Only the resized analysis copies are classified, never the originals.
+- A one-time notice (`device:notice:v1`) explains the 64 MB download, that photos stay on the device, the measured accuracy, and that it sorts only and can't recognize anyone.
+- Progress shows the download, then photos. Stop keeps photos already sorted. Results are saved every 5 photos with source `device` and labeled "ON-DEVICE AI (experimental)".
+- It never overwrites Claude results. "Organize N on this device" covers new photos and demo placeholders.
+- Captions are unchanged: on-device results have no description, so captions use the game facts and the group.
+- Build: `onnxruntime-web/webgpu` is aliased to its WebAssembly-only build, keeping every file under Cloudflare's 25 MiB limit. `scripts/check-asset-sizes.mjs` runs after every build.
+
+**Tested:**
+- Unit and app tests: classification math, the notice, no server calls, only copies are classified, Claude results kept, load failure, Stop.
+- Real Chrome with the real model (18 checks): download size, accuracy 33/41, about 270 ms per photo, the cached second run, no POST requests or uploads (page and worker network both watched), Stop, mobile layout, no console errors.
+- Found and fixed: the download total jumped around while small config files loaded, so progress now counts only the model file. Some tests clicked the button before it was enabled; they now wait for it.

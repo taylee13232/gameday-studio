@@ -34,7 +34,8 @@ export interface VisualAttributes {
   action: string
 }
 
-export type AnalysisSource = 'demo' | 'ai'
+/** demo: placeholder rule (not AI). ai: Claude. device: CLIP running in the user's browser. */
+export type AnalysisSource = 'demo' | 'ai' | 'device'
 
 export interface PhotoAnalysis {
   photoId: string

@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CategoryId } from '../../shared/analysis.ts'
 import type { GameInfo } from '../../shared/types.ts'
 import App from '../App.tsx'
@@ -160,6 +160,12 @@ async function unzip(blob: Blob): Promise<Record<string, string>> {
   }
   return out
 }
+
+// Unmounting saves any pending edit; let that finish before the next test clears storage.
+afterEach(async () => {
+  cleanup()
+  await new Promise((r) => setTimeout(r, 100))
+})
 
 beforeEach(async () => {
   await kvWrite({ del: [PHOTO_INDEX_KEY, SESSION_KEY, 'organize:v1', CAPTIONS_KEY, WORKSPACE_KEY], deletePrefixes: ['photo:'] })
