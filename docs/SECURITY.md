@@ -105,10 +105,13 @@ Then the most anyone could ever spend is what's prepaid.
 ## Before deployment (checklist)
 
 1. Choose a long random access code (at least 12 characters, ideally 20 or more). Share it only with staff.
-2. On Cloudflare (needs your approval; Stage 8), connect the GitHub repository. The free Workers plan is enough. Set secrets only when AI is wanted:
-   - `ANTHROPIC_API_KEY`: only after you decide to buy credits;
-   - `ACCESS_CODE`.
-   Without them, the live site runs in demo mode and costs nothing.
+2. On Cloudflare (approved for Stage 8), connect the GitHub repository on the free Workers plan.
+   - The first deployment is demo-only: `AI_MODE` is `'demo'` and no secrets are declared.
+   - Switching AI on later is a separate, approved step:
+     1. Set the `ANTHROPIC_API_KEY` and `ACCESS_CODE` secret values in the dashboard (the key only after you decide to buy credits).
+     2. Declare both in `cloudflare.config.ts`.
+     3. Set `AI_MODE` to `'auto'`.
+   - A declared secret without a value makes the deploy fail, which is also a safety net.
 3. Before buying credits, set the monthly spend limit in the Claude Console.
 4. After deploying: check the security headers on the live site, check that `/api/health` reports demo mode without the code, and run the browser checks against the live address.
 

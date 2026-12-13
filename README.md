@@ -34,15 +34,16 @@ Open http://localhost:5173. You should see the dashboard, with **AI: Demo mode**
 | `npm run build` | Production build (output in `.cloudflare/`); fails if any file is over Cloudflare's 25 MiB limit |
 | `npm run preview` | Builds, then serves the production build locally |
 
-There is intentionally **no deploy script**. Deployment happens through the GitHub-connected Cloudflare build, set up in Stage 8 only with approval.
+There is intentionally **no deploy script**. Deployment happens through Cloudflare Workers Builds, connected to this GitHub repository: every push to `main` builds with `npm run build` and deploys with `npx cf deploy --prebuilt` (Workers Free plan, demo mode).
 
 ## AI key and costs
 
-- **Locally:** copy `.dev.vars.example` to `.dev.vars` (git-ignored) and set `ANTHROPIC_API_KEY` and `ACCESS_CODE` (at least 12 characters). Restart `npm run dev`, then choose **Enter access code** in the sidebar. The sidebar then shows **AI: Connected**.
+- **The deployed site is demo-only:** `AI_MODE` is `'demo'` in `cloudflare.config.ts` and no secrets are declared, so no AI can run and nothing can be charged.
+- **To try AI locally later** (needs credits and your approval): copy `.dev.vars.example` to `.dev.vars` (git-ignored), set `ANTHROPIC_API_KEY` and `ACCESS_CODE` (at least 12 characters), set `AI_MODE` to `'auto'`, and declare both secrets in `cloudflare.config.ts` (the commented lines show how). Restart `npm run dev`, then choose **Enter access code** in the sidebar.
 - **Access code:** paid AI only runs for browsers that entered the shared code. Everyone else gets demo mode. With a key but no code, AI stays off. Wrong codes and request floods are rate-limited (details in [docs/SECURITY.md](docs/SECURITY.md)).
 - **Without a key** the app runs in demo mode. Cloudflare's local tools print "Missing required secrets … ANTHROPIC_API_KEY"; that is expected and harmless in demo mode.
-- **On Cloudflare (Stage 8, with approval):** set the key and access code as encrypted secrets in the dashboard, never in code.
-- **Off switch:** set `AI_MODE` to `'demo'` in `cloudflare.config.ts` to stop all AI calls even when a key is set.
+- **On Cloudflare (later, with approval):** set the key and access code as encrypted secrets in the dashboard first, then declare them in `cloudflare.config.ts` and set `AI_MODE` to `'auto'`. A declared secret without a value makes the deploy fail.
+- **Off switch:** `AI_MODE` `'demo'` in `cloudflare.config.ts` stops all AI calls even when a key is set (the current setting).
 - **Cost:** about $0.024 per 100 photos, plus about $0.0006 per photo group for captions, with Claude Haiku 5.5 (details and limits in [docs/PLAN.md](docs/PLAN.md)). The app shows an estimate before every AI run and records the real cost of each request on the device. For a hard cap, set a monthly spend limit in the Claude Console.
 - The Claude API has no free tier; the minimum credit purchase is $5.
 

@@ -319,3 +319,10 @@ Full review and deployment checklist: [SECURITY.md](SECURITY.md).
   - The CSP blocked the on-device AI.
   - Low-contrast text.
   - A 5 px sideways scroll on the Dashboard in WebKit and Firefox.
+
+## Implementation notes (Stage 8: deployment, demo only)
+- Cloudflare Workers Builds connected to `taylee13232/gameday-studio`, production branch `main`, Workers Free plan.
+- Build command `npm run build` (type check, Vite build, 25 MiB file check). Deploy command `npx cf deploy --prebuilt`, which deploys that exact build.
+- Demo-only: `AI_MODE` is `'demo'` and no secrets are declared.
+  - A secret declared with `bindings.secret()` must have a value or the deploy fails, and there's no optional form.
+  - The local mock-AI browser test now adds the two secret declarations and `AI_MODE: 'auto'` temporarily, along with the mock address.
