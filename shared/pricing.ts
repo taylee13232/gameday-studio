@@ -124,3 +124,18 @@ export function formatUsd(usd: number): string {
   if (usd < 1) return `$${usd.toFixed(3)}`
   return `$${usd.toFixed(2)}`
 }
+
+// ---- Captions (text only) -------------------------------------------------------
+
+/** Instructions, schema, facts and descriptions, counted generously. */
+export const CAPTION_INPUT_TOKENS = 2500
+export const CAPTION_TYPICAL_OUTPUT_TOKENS = 600
+/** Must match the Worker's output cap for caption requests. */
+export const CAPTION_MAX_OUTPUT_TOKENS = 1500
+
+export function estimateCaptions(model: ModelId, groups: number): { typicalUsd: number; maxUsd: number } {
+  return {
+    typicalUsd: groups * requestCostUsd(model, CAPTION_INPUT_TOKENS, CAPTION_TYPICAL_OUTPUT_TOKENS),
+    maxUsd: groups * requestCostUsd(model, CAPTION_INPUT_TOKENS, CAPTION_MAX_OUTPUT_TOKENS),
+  }
+}

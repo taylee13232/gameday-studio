@@ -4,7 +4,7 @@ A workspace for sports information and athletic communications staff. Upload gam
 
 BMIS 235 final project. The approved plan and stage roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
-> **Status: Stage 4 (AI photo analysis built; not yet run against the real AI service).** Without an AI key the app runs in **demo mode**: photos are grouped by placeholder logic, clearly labeled as not AI-generated, and no photos are sent anywhere. With a key, "Organize with AI" sends resized copies to Claude Haiku 5.5 after the user agrees. The AI path has been tested end to end against a local mock of the Anthropic API only; it still needs a real key to verify result quality and real costs.
+> **Status: Stage 5 (caption writing built; AI paths not yet run against the real AI service).** Without an AI key the app runs in **demo mode**: photos are grouped by placeholder logic and captions are filled in from templates using only the game details you entered. Both are clearly labeled as not AI-generated, and no photos are sent anywhere. With a key, "Organize with AI" sends resized copies to Claude Haiku 5.5 after the user agrees, and captions are written by the same model from the game details and text descriptions. The AI paths have been tested only against mocked responses; they still need a real key to verify quality and real costs. Free and local alternatives to the paid API are compared in [docs/AI-PROVIDERS.md](docs/AI-PROVIDERS.md).
 
 ## Tech stack
 
@@ -42,7 +42,7 @@ There is intentionally **no deploy script**. Deployment happens through the GitH
 - **Without a key** the app runs in demo mode. Cloudflare's local tools print "Missing required secrets … ANTHROPIC_API_KEY"; that is expected and harmless in demo mode.
 - **On Cloudflare (Stage 8, with approval):** set the key as an encrypted secret in the dashboard, never in code.
 - **Off switch:** set `AI_MODE` to `'demo'` in `cloudflare.config.ts` to stop all AI calls even when a key is set.
-- **Cost:** about $0.024 per 100 photos with Claude Haiku 5.5 (details and limits in [docs/PLAN.md](docs/PLAN.md)). The app shows an estimate before every AI run and records the real cost of each request on the device. For a hard cap, set a monthly spend limit in the Claude Console.
+- **Cost:** about $0.024 per 100 photos, plus about $0.0006 per photo group for captions, with Claude Haiku 5.5 (details and limits in [docs/PLAN.md](docs/PLAN.md)). The app shows an estimate before every AI run and records the real cost of each request on the device. For a hard cap, set a monthly spend limit in the Claude Console.
 - The Claude API has no free tier; the minimum credit purchase is $5.
 
 ## Privacy

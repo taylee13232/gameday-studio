@@ -186,3 +186,45 @@ Verified on 2026-12-12 against the official pricing page.
   - The browser talks only to the app server; the key stays on the server.
   - The real-cost display matches the reported usage.
   - Mobile layout works.
+
+## Implementation notes (Stage 5)
+**Status:** caption workflow built and tested in demo mode. The AI caption path is built and tested against mocked responses only. **No real AI call has been made.**
+
+**How it works:**
+1. Captions page (`/captions`), reached from Organize ("Next: Write captions"), the navigation, or the Dashboard. It needs a complete Game Setup and at least one organized photo group.
+2. For each group with photos, the app posts to `/api/captions`: the game details (formatted in US English by `toCaptionFacts`), the group id, the photo count, and in AI mode up to 12 AI-written photo descriptions (text). It never sends photos or photo ids. Demo placeholder descriptions are never sent.
+3. Demo mode: fixed templates fill in the user's own details, one caption per tone (professional, energetic, short and catchy, storytelling). They are labeled "templates, not AI-written". AI mode: Claude Haiku 5.5, text only, structured output, `effort: low`, at most 1,500 output tokens. The instructions say to use only the given facts, and that user text is information, not instructions.
+4. Each group shows 4 options. "New options" keeps the picked option and adds 4 new ones (at most 5). Templates change wording on every request, and a test checks every tone changes.
+5. Users can edit any option (with "Undo edits"), pick one ("Use this caption"), and copy it. The clipboard API is used, with a fallback for older browsers.
+6. Saved under `captions:v1`: immediately for picks and new options, 400 ms after typing stops for edits, and right away when the page is hidden or closed. "Start new game" clears captions.
+7. Notices appear when the game details or the group's photos changed after the captions were written.
+
+**Accuracy checks (in the browser, on every edit; the same code runs on the server):**
+- Numbers not in the game details are flagged (dates, scores, times and hashtags from the details are allowed).
+- Capitalized names not in the details are flagged (team, opponent, venue, occasion, notes, months and weekdays are allowed). A lone capitalized first word of a sentence is skipped; "Jordan Smith" at the start of a sentence is still flagged.
+- Win, loss and tie words are flagged unless the game is final with a score that matches. Words like champions, record, streak, overtime and upset are flagged unless they appear in the details.
+- @handles other than the team's own are flagged.
+- This is a heuristic. It catches likely problems and shows "Verify before posting"; it is not proof that a caption is correct. Template captions produce no flags in tests across 8 sets of details × 6 groups × 4 variants.
+
+**Platform limits (verified 2026-12-12 in each platform's official developer docs):**
+
+| Platform | Limit | How it counts |
+|---|---|---|
+| Instagram | 2,200 characters, 30 hashtags | characters |
+| X | 280 | emoji count 2, links 23, CJK 2 |
+| TikTok | 2,200 | characters |
+| Threads | 500 | each emoji counts as its UTF-8 size |
+| Facebook, LinkedIn | none published | not enforced; the counter shows length only |
+
+Over the limit, the counter turns red and a message appears. The caption is not cut off, because the user may be pasting it elsewhere.
+
+**AI-mode cost (estimate):** about 2,500 input and 600 output tokens per group, so about $0.00055 per group and at most $0.001 per group with Haiku 5.5. Six groups cost about $0.0033. Each request's real cost is recorded with `kind: 'captions'`.
+
+**Consent:** version 2. The notice now also says that game details and photo descriptions (text) are sent when writing captions with AI. Anyone who agreed to version 1 is asked again.
+
+**Tested:** worker unit tests (templates, fact check, platform counting, request validation, the Claude request is text only), 11 app tests (all steps, restore after reload, copy, limits, new options keep the pick, changed-details notice, dashboard, start new game, AI-mode consent and cost with a mocked server), and a mutation check (removing the consent step is caught). Real Chrome with the production build in demo mode: 25 checks, including mobile (no sideways scrolling, cards stack, typing saves).
+
+**Still needs a real key:** the quality of AI captions, how often they trigger "Verify" flags, and real costs.
+
+**Free and local AI:** see [AI-PROVIDERS.md](AI-PROVIDERS.md).
+

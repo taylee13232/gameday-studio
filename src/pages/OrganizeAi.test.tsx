@@ -169,7 +169,7 @@ describe('Organize with AI', () => {
     const usage = await kvGet<{ costUsd: number; runId: string }[]>('ai:usage:v1')
     expect(usage).toHaveLength(2)
     expect(new Set(usage!.map((u) => u.runId)).size).toBe(1)
-    expect(await kvGet('ai:consent:v1')).toMatchObject({ version: 1 })
+    expect(await kvGet('ai:consent:v1')).toMatchObject({ version: 2 })
   })
 
   it('does not ask for consent again, and sends only photos added later', async () => {

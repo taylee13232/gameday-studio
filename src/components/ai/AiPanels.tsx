@@ -9,6 +9,7 @@ import {
   PRICING_URL,
   TYPICAL_ANALYSIS_SIZE,
   estimateAnalysis,
+  estimateCaptions,
   formatUsd,
 } from '../../../shared/pricing.ts'
 import type { CostEstimate, ModelId } from '../../../shared/pricing.ts'
@@ -40,7 +41,11 @@ export function ConsentDetails() {
         location and camera details removed) to <strong className="font-medium text-ink-100">Anthropic</strong>, the company that makes
         Claude. Your original photos stay on this device.
       </li>
-      <li>The app’s server passes the copies to Anthropic and doesn’t store them.</li>
+      <li>
+        When you write captions with AI, the <strong className="font-medium text-ink-100">game details</strong> you entered and the AI’s
+        short text descriptions of each photo group are sent too (text only, no photos).
+      </li>
+      <li>The app’s server passes everything to Anthropic and doesn’t store it.</li>
       <li>
         Anthropic’s policy for API data (checked December 2026): inputs and outputs are deleted within 30 days, unless they’re flagged for
         a usage-policy violation (kept up to 2 years) or must be kept by law. They aren’t used to train AI models by default.{' '}
@@ -125,9 +130,71 @@ export function AnalyzeConfirmDialog({
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="mt-0.5 size-4 shrink-0 accent-[var(--color-volt)]"
               />
-              I understand, and I agree to send resized photo copies to Anthropic.
+              I understand, and I agree to send resized photo copies and game details to Anthropic.
             </label>
           )}
+        </div>
+      }
+    />
+  )
+}
+
+/** Shown before the first AI caption request when the user hasn't agreed yet. */
+export function CaptionsConsentDialog({
+  open,
+  groups,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean
+  groups: number
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const { model, giveConsent } = useAi()
+  const [agreed, setAgreed] = useState(false)
+  const checkId = useId()
+  const est = estimateCaptions(model, groups)
+  return (
+    <ConfirmDialog
+      open={open}
+      wide
+      title="Send game details to Anthropic to write captions?"
+      confirmVariant="primary"
+      confirmLabel="Write captions"
+      confirmDisabled={!agreed}
+      onCancel={() => {
+        setAgreed(false)
+        onCancel()
+      }}
+      onConfirm={() => {
+        giveConsent()
+        setAgreed(false)
+        onConfirm()
+      }}
+      body={
+        <div className="flex flex-col gap-4">
+          <ConsentDetails />
+          <div className="rounded-lg border border-ink-600 bg-ink-900 px-3.5 py-3 text-[13px]">
+            <p className="flex items-center gap-2 font-medium text-ink-100">
+              <Coins className="size-4 text-volt" aria-hidden />
+              Estimated cost: about {formatUsd(est.typicalUsd)}
+            </p>
+            <p className="mt-1 text-ink-400">
+              No more than {formatUsd(est.maxUsd)} · {groups} {groups === 1 ? 'group' : 'groups'}, one text-only request each, to{' '}
+              {MODEL_PRICING[model].label}
+            </p>
+          </div>
+          <label htmlFor={checkId} className="flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-200">
+            <input
+              id={checkId}
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[var(--color-volt)]"
+            />
+            I understand, and I agree to send resized photo copies and game details to Anthropic.
+          </label>
         </div>
       }
     />
@@ -226,12 +293,12 @@ export function AiCostPanel({ photos }: { photos: PhotoMeta[] }) {
                 <Row
                   label="Last run"
                   value={formatUsd(summary.lastRun!.costUsd)}
-                  detail={`${summary.lastRun!.photos} photos · ${summary.lastRun!.inputTokens.toLocaleString()} in / ${summary.lastRun!.outputTokens.toLocaleString()} out tokens`}
+                  detail={`${summary.lastRun!.kind === 'captions' ? 'Captions for one group' : `${summary.lastRun!.photos} photos`} · ${summary.lastRun!.inputTokens.toLocaleString()} in / ${summary.lastRun!.outputTokens.toLocaleString()} out tokens`}
                 />
                 <Row
                   label="All runs"
                   value={formatUsd(summary.total.costUsd)}
-                  detail={`${summary.total.photos} photos in ${summary.runs} ${summary.runs === 1 ? 'run' : 'runs'}`}
+                  detail={`${summary.total.photos} photos analyzed · ${summary.runs} ${summary.runs === 1 ? 'run' : 'runs'}`}
                 />
               </dl>
             )}

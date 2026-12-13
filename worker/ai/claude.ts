@@ -171,7 +171,7 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): AnalysisProvi
   }
 }
 
-function toProviderError(err: unknown): ProviderError {
+export function toProviderError(err: unknown): ProviderError {
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
     return new ProviderError(502, 'ai-auth', 'The AI service didn’t accept the server’s API key. Check the key in the server settings.')
   }

@@ -14,6 +14,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Game Setup', icon: ClipboardList, to: '/setup' },
   { label: 'Upload', icon: Images, to: '/upload' },
   { label: 'Organize', icon: LayoutGrid, to: '/organize' },
-  { label: 'Captions', icon: MessageSquareText },
+  { label: 'Captions', icon: MessageSquareText, to: '/captions' },
   { label: 'Workspace', icon: Send },
 ]

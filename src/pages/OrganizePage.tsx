@@ -438,10 +438,9 @@ export function OrganizePage() {
             <div className="flex flex-col gap-3 rounded-xl border border-ink-700 bg-ink-900 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[12px] text-ink-400">Groups and your moves are saved on this device.</p>
               <div className="flex flex-col items-stretch gap-1 sm:items-end">
-                <Button disabled title="Captions arrive in a later stage">
+                <ButtonLink to="/captions" variant="primary">
                   Next: Write captions <ArrowRight className="size-4" aria-hidden />
-                </Button>
-                <p className="text-[12px] text-ink-500">Captions are coming soon.</p>
+                </ButtonLink>
               </div>
             </div>
           </>

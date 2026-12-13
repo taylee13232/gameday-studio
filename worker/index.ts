@@ -7,7 +7,11 @@ import { createClaudeProvider } from './ai/claude.ts'
 import { demoProvider } from './ai/demo.ts'
 import type { AnalysisProvider } from './ai/provider.ts'
 import { json } from './http.ts'
+import { createClaudeCaptionProvider } from './captions/claude.ts'
+import { demoCaptionProvider } from './captions/demo.ts'
+import type { CaptionProvider } from './captions/provider.ts'
 import { handleAnalyze } from './routes/analyze.ts'
+import { handleCaptions } from './routes/captions.ts'
 
 export interface Env {
   /** Set in .dev.vars locally or as a Cloudflare secret. Without it the app runs in demo mode. */
@@ -34,6 +38,12 @@ export function providerFor(env: Env): AnalysisProvider {
   return createClaudeProvider({ apiKey: key, model: DEFAULT_ANALYSIS_MODEL, baseURL: localBaseUrl(env.ANTHROPIC_BASE_URL) })
 }
 
+export function captionProviderFor(env: Env): CaptionProvider {
+  const key = env.ANTHROPIC_API_KEY?.trim()
+  if (!key || env.AI_MODE?.trim().toLowerCase() === 'demo') return demoCaptionProvider
+  return createClaudeCaptionProvider({ apiKey: key, model: DEFAULT_ANALYSIS_MODEL, baseURL: localBaseUrl(env.ANTHROPIC_BASE_URL) })
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
@@ -52,6 +62,10 @@ export default {
 
     if (url.pathname === '/api/analyze') {
       return handleAnalyze(request, providerFor(env))
+    }
+
+    if (url.pathname === '/api/captions') {
+      return handleCaptions(request, captionProviderFor(env))
     }
 
     return json({ ok: false, error: 'Not found' }, 404)

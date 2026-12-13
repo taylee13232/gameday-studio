@@ -15,6 +15,7 @@ import {
   sportLabel,
 } from '../lib/gameInfo.ts'
 import { HOME_AWAY } from '../lib/options.ts'
+import { useCaptions } from '../state/CaptionsContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
@@ -199,12 +200,23 @@ function WorkflowCard() {
   const uploadState: Step['state'] = readyCount > 0 ? 'done' : 'todo'
   const { groups, unanalyzed, mode } = useOrganize()
   const organized = groups.reduce((n, g) => n + g.photoIds.length, 0)
+  const { groups: captionGroups, photoGroups } = useCaptions()
+  const captioned = photoGroups.filter((g) => captionGroups[g.id]).length
+  const pickedCount = photoGroups.filter((g) => captionGroups[g.id]?.selectedId).length
+  const captionsState: Step['state'] =
+    photoGroups.length > 0 && pickedCount === photoGroups.length ? 'done' : captioned > 0 ? 'active' : 'todo'
   const organizeState: Step['state'] = organized === 0 ? 'todo' : unanalyzed.length > 0 ? 'active' : 'done'
   const steps: Step[] = [
     { label: 'Game Setup', description: 'Matchup, date and platform', icon: ClipboardList, state: setupState, to: '/setup' },
     { label: 'Upload photos', description: readyCount > 0 ? `${readyCount} photo${readyCount === 1 ? '' : 's'} added` : 'Add the game’s photos', icon: Images, state: uploadState, to: '/upload' },
     { label: 'Organize', description: organized > 0 ? `${organized} photos grouped${mode === 'demo' ? ' (demo)' : ''}` : 'Group similar shots', icon: LayoutGrid, state: organizeState, to: '/organize' },
-    { label: 'Captions', description: 'Draft caption options', icon: MessageSquareText, state: 'soon' },
+    {
+      label: 'Captions',
+      description: captioned > 0 ? `${pickedCount} of ${photoGroups.length} groups have a caption picked` : 'Draft caption options',
+      icon: MessageSquareText,
+      state: captionsState,
+      to: '/captions',
+    },
     { label: 'Workspace', description: 'Assemble final posts', icon: Send, state: 'soon' },
   ]
   const stateBadge: Record<Step['state'], { tone: 'ok' | 'warn' | 'neutral'; label: string }> = {

@@ -12,7 +12,8 @@ import { kvDelete, kvGet, kvSet } from '../lib/storage/db.ts'
 export type AiStatus = 'checking' | 'demo' | 'live' | 'offline'
 
 /** Bump when the consent notice changes in a way that needs agreeing to again. */
-export const CONSENT_VERSION = 1
+// v2: also covers sending game details and photo descriptions (text) when writing captions with AI.
+export const CONSENT_VERSION = 2
 const CONSENT_KEY = 'ai:consent:v1'
 const USAGE_KEY = 'ai:usage:v1'
 const MAX_USAGE_ENTRIES = 1000
@@ -28,6 +29,8 @@ export interface UsageEntry {
   runId: string
   model: string
   photos: number
+  /** What the request was for. Older entries have none: photo analysis. */
+  kind?: 'analysis' | 'captions'
   inputTokens: number
   outputTokens: number
   costUsd: number
@@ -180,6 +183,7 @@ export function summarizeUsage(usage: UsageEntry[]) {
       ? {
           at: lastRun.at(-1)!.at,
           model: lastRun[0].model,
+          kind: lastRun[0].kind ?? 'analysis',
           photos: lastRun.reduce((n, u) => n + u.photos, 0),
           inputTokens: lastRun.reduce((n, u) => n + u.inputTokens, 0),
           outputTokens: lastRun.reduce((n, u) => n + u.outputTokens, 0),
