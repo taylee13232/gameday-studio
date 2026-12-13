@@ -91,6 +91,34 @@ describe('template captions (demo mode)', () => {
     expect(up.filter((c) => /Saturday/.test(c.text)).map((c) => c.tone)).toEqual(['professional', 'energetic'])
   })
 
+  it('match the game’s state: upcoming invites, in progress talks about the action, final recaps', () => {
+    const all = (v: Partial<CaptionFacts>) =>
+      CATEGORY_IDS.flatMap((cat) => [0, 1, 2, 3].flatMap((n) => templateCaptions({ ...base, ...v }, cat, n).map((c) => c.text)))
+    const invite = /Be there|Game time|7:00 PM|Starts at/
+
+    const upcoming = all({ status: 'upcoming', teamScore: '', opponentScore: '' })
+    expect(upcoming.some((t) => invite.test(t))).toBe(true)
+
+    // Started 30 minutes ago, not marked final, no score yet.
+    const live = all({ status: 'in-progress', teamScore: '', opponentScore: '' })
+    for (const t of live) expect(t).not.toMatch(invite)
+    for (const t of live) expect(t).not.toMatch(/\b(Final|wins?|won|loss|lost)\b/)
+    expect(live.some((t) => /underway|Game on|Game day is here/.test(t))).toBe(true)
+
+    // In progress with a confirmed score: a score update, still no result.
+    const liveScore = all({ status: 'in-progress', teamScore: '30', opponentScore: '41' })
+    expect(liveScore.some((t) => t.includes('Score update: Riverside Hawks 30, Lakeview Lions 41.'))).toBe(true)
+    for (const t of liveScore) expect(t).not.toMatch(invite)
+
+    // Final with a verified score: recap and score, no invitation.
+    const final = all({})
+    expect(final.some((t) => t.includes('Final: Riverside Hawks 72, Lakeview Lions 65.'))).toBe(true)
+    for (const t of final) expect(t).not.toMatch(invite)
+
+    // Final without a score: no result is claimed.
+    for (const t of all({ teamScore: '', opponentScore: '' })) expect(t).not.toMatch(/\b(Final:|wins?|won|gets it done|loss|lost)\b/)
+  })
+
   it('give each tone its own shape', () => {
     for (const cat of CATEGORY_IDS) {
       const [pro, hype, short, story] = templateCaptions(base, cat, 1).map((c) => c.text.split('\n\n')[0])

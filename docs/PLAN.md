@@ -373,6 +373,26 @@ Full review and deployment checklist: [SECURITY.md](SECURITY.md).
 - The panel states that GameDay Studio can't post to Instagram and the user publishes the post themselves. There is no account connection and no API.
 - The per-post and full ZIP downloads are unchanged, as the backup.
 
+## Implementation notes (time-aware captions, 2026-12-13)
+- Problem: the status defaults to "Not started", so a game that had already begun still got invitations ("Be there", "Game time: 8:00 AM").
+- `src/lib/gameClock.ts` works out the status captions use:
+  - **Final** and **In progress** are used as the user set them.
+  - **Not started** becomes in progress once the start time has passed. With no start time, it becomes in progress once the game's date is over where it's played.
+  - A game is never treated as final on its own.
+- Times are read in the game's time zone:
+  - Game Setup has a new optional **Time zone** next to Start time. The default is this device's zone; the choices are the US zones.
+  - Daylight saving and date boundaries are handled with the built-in `Intl` API, with no library or service.
+- The Captions page re-checks every 30 seconds.
+  - Captions written before the start are flagged once the game starts: "The game has started since these captions were written…".
+  - Game Setup shows a note when the start time has passed but the game is still marked Not started.
+- Templates for a game in progress say the game is underway ("The game is underway.", "Game on."), with no invitation or start time. Scores appear only if they were entered while the game was marked In progress or Final.
+- The AI caption prompt has the same rule for each status.
+- Tests:
+  - future start; started 30 minutes ago; marked final; a past start not marked final;
+  - Eastern vs. Pacific at the same instant, a late game across midnight UTC, a game with no start time across time zones, and both daylight-saving change days;
+  - wording for each state, and the Captions page with a past "Not started" game.
+  - A real-browser check in a fixed time zone confirms all of this end to end.
+
 ## Implementation notes (Stage 8: deployment, demo only)
 - Cloudflare Workers Builds connected to `taylee13232/gameday-studio`, production branch `main`, Workers Free plan.
 - Build command `npm run build` (type check, Vite build, 25 MiB file check). Deploy command `npx cf deploy --prebuilt`, which deploys that exact build.

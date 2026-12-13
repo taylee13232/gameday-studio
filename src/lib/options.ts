@@ -46,3 +46,14 @@ export const PLATFORMS: { id: PlatformId; label: string; description: string }[]
   { id: 'tiktok', label: 'TikTok', description: 'Photo posts' },
   { id: 'threads', label: 'Threads', description: 'Conversational posts' },
 ]
+
+/** Time zones offered for a game's start time; '' means this device's zone. */
+export const TIME_ZONES = [
+  { id: 'America/New_York', label: 'Eastern' },
+  { id: 'America/Chicago', label: 'Central' },
+  { id: 'America/Denver', label: 'Mountain' },
+  { id: 'America/Phoenix', label: 'Arizona' },
+  { id: 'America/Los_Angeles', label: 'Pacific' },
+  { id: 'America/Anchorage', label: 'Alaska' },
+  { id: 'Pacific/Honolulu', label: 'Hawaii' },
+] as const

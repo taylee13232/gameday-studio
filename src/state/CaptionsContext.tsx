@@ -11,6 +11,7 @@ import type { CategoryId } from '../../shared/analysis.ts'
 import { MAX_OPTIONS, TONE_IDS } from '../../shared/captions.ts'
 import type { CaptionFacts, CaptionsRequest, CaptionsResponse, ToneId } from '../../shared/captions.ts'
 import { factsKey, toCaptionFacts } from '../lib/captions.ts'
+import { useGameStatus } from '../lib/useGameStatus.ts'
 import { isSetupComplete } from '../lib/gameInfo.ts'
 import { kvDelete, kvGet, kvSet } from '../lib/storage/db.ts'
 import { useAi } from './AiContext.tsx'
@@ -141,7 +142,9 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const inFlight = useRef(new Set<CategoryId>())
 
-  const facts = useMemo(() => toCaptionFacts(game), [game])
+  // The status right now: a game still marked "Not started" counts as in progress once it starts.
+  const liveStatus = useGameStatus(game)
+  const facts = useMemo(() => toCaptionFacts(game, liveStatus), [game, liveStatus])
   const currentFactsKey = useMemo(() => factsKey(facts), [facts])
   const setupComplete = isSetupComplete(game)
 

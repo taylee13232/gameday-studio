@@ -155,6 +155,16 @@ describe('Captions page', () => {
     expect(within(nav).getByRole('link', { name: /captions/i })).toHaveAttribute('href', '/captions')
   })
 
+  it('treats a game still marked “Not started” as in progress once its start time has passed', async () => {
+    // The seeded game (Nov 14, 2026, 7:00 PM) is in the past compared with the real clock.
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    await seed({ game: { ...GAME, status: 'upcoming', teamScore: '', opponentScore: '', timeZone: tz } })
+    await writeAll()
+    expect(bodyOf(0).facts.status).toBe('in-progress')
+    const text = screen.getAllByRole('textbox').map((t) => (t as HTMLTextAreaElement).value).join('\n')
+    expect(text).not.toMatch(/Be there|Game time|7:00 PM/)
+  })
+
   it('writes one option per tone for each group, sending only game details (no photos or ids)', async () => {
     await seed()
     await writeAll()

@@ -111,6 +111,9 @@ const LINES: Record<CategoryId, Lines> = {
 
 const HYPE_EMOJI = ['🔥', '💪', '⚡', '🙌']
 
+/** In progress: the game is happening now. No invitations, no start times. */
+const UNDERWAY = ['The action is underway.', 'Game on.', 'We’re underway.', 'Game day is here.']
+
 function tagLine(f: CaptionFacts): string {
   const tags = f.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`))
   const parts = [...(f.teamHandle ? [`@${f.teamHandle.replace(/^@/, '')}`] : []), ...tags]
@@ -134,9 +137,10 @@ export function templateCaptions(f: CaptionFacts, category: CategoryId, variant 
   const emoji = pick(HYPE_EMOJI, variant)
 
   // Professional: what, who and where, then the score. Reads like an official post.
+  const live = f.status === 'in-progress'
   const professional = join(
     `${pick(l.pro, variant)} from ${proMatchup}${venue}${f.occasion ? ` (${f.occasion})` : ''}.`,
-    score,
+    score || (live ? 'The game is underway.' : ''),
     upcoming && when ? `Game time: ${when}.` : '',
   )
 
@@ -150,7 +154,9 @@ export function templateCaptions(f: CaptionFacts, category: CategoryId, variant 
           ? `All square at the end. What a battle.`
           : upcoming
             ? `${f.opponent} game${when ? `, ${when}` : ''}. Be there!`
-            : `Let’s go, ${f.team}!`
+            : live
+              ? `${pick(UNDERWAY, variant)} Let’s go, ${f.team}!`
+              : `Let’s go, ${f.team}!`
   const energetic = join(`${pick(l.hype, variant)}! ${emoji}`, cheer, f.occasion ? `Happy ${f.occasion}!` : '')
 
   // Short: one line, plus the matchup so it makes sense on its own.

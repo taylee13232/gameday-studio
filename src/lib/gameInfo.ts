@@ -1,5 +1,6 @@
 // Game information: defaults, validation, formatting, and safe loading.
 import type { GameInfo, GameStatus, HomeAway, PlatformId } from '../../shared/types.ts'
+import { isTimeZone } from './gameClock.ts'
 import { GAME_STATUSES, HOME_AWAY, PLATFORMS, SPORTS } from './options.ts'
 
 export const EMPTY_GAME: GameInfo = {
@@ -10,6 +11,7 @@ export const EMPTY_GAME: GameInfo = {
   homeAway: 'home',
   date: '',
   time: '',
+  timeZone: '',
   venue: '',
   occasion: '',
   status: 'upcoming',
@@ -166,6 +168,7 @@ export function sanitizeGame(raw: unknown): GameInfo {
     homeAway: oneOf<HomeAway>(r.homeAway, HOME_AWAY.map((h) => h.id), 'home'),
     date: str(r.date, 10),
     time: str(r.time, 5),
+    timeZone: isTimeZone(str(r.timeZone, 64)) ? str(r.timeZone, 64) : '',
     venue: str(r.venue, LIMITS.venue),
     occasion: str(r.occasion, LIMITS.occasion),
     status: oneOf<GameStatus>(r.status, GAME_STATUSES.map((s) => s.id), 'upcoming'),

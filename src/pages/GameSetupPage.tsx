@@ -18,7 +18,9 @@ import {
   validateGame,
 } from '../lib/gameInfo.ts'
 import type { GameField } from '../lib/gameInfo.ts'
-import { GAME_STATUSES, HOME_AWAY, PLATFORMS, SPORTS } from '../lib/options.ts'
+import { deviceTimeZone } from '../lib/gameClock.ts'
+import { GAME_STATUSES, HOME_AWAY, PLATFORMS, SPORTS, TIME_ZONES } from '../lib/options.ts'
+import { useGameStatus } from '../lib/useGameStatus.ts'
 import { useSession } from '../state/SessionContext.tsx'
 import type { GameInfo } from '../../shared/types.ts'
 
@@ -48,6 +50,8 @@ export function GameSetupPage() {
   const [showAll, setShowAll] = useState(false)
 
   const errors = validateGame(game)
+  const liveStatus = useGameStatus(game)
+  const deviceZone = deviceTimeZone()
   const errorFor = (f: GameField) => (showAll || touched[f] ? errors[f] : undefined)
   const touch = (f: GameField) => () => setTouched((t) => (t[f] ? t : { ...t, [f]: true }))
   const set = <K extends GameField>(f: K) => (value: GameInfo[K]) => updateGame({ [f]: value } as Partial<GameInfo>)
@@ -161,6 +165,16 @@ export function GameSetupPage() {
               <Field id={fieldId('time')} label="Start time" error={errorFor('time')}>
                 <TextInput {...control('time')} type="time" value={game.time} onChange={(e) => set('time')(e.target.value)} />
               </Field>
+              <Field id={fieldId('timeZone')} label="Time zone" hint="Where the game is played. Used to tell whether it has started.">
+                <Select {...control('timeZone', true)} value={game.timeZone} onChange={(e) => set('timeZone')(e.target.value)}>
+                  <option value="">This device ({TIME_ZONES.find((z) => z.id === deviceZone)?.label ?? deviceZone.replace(/_/g, ' ')})</option>
+                  {TIME_ZONES.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.label} ({z.id.replace(/_/g, ' ')})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('venue')} label="Venue" error={errorFor('venue')}>
@@ -190,6 +204,12 @@ export function GameSetupPage() {
             description="Enter a score only if it’s confirmed. With no score entered, captions won’t mention one."
           >
             <Segmented name="status" label="Game status" value={game.status} options={GAME_STATUSES} onChange={set('status')} disabled={!loaded} />
+            {game.status === 'upcoming' && liveStatus === 'in-progress' && (
+              <p role="note" className="flex items-start gap-2 text-[12.5px] text-ink-400">
+                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                The start time has passed, so captions treat this game as in progress. Mark it Final when it ends.
+              </p>
+            )}
             {needsScore(game.status) && (
               <div className="grid grid-cols-2 gap-5 sm:max-w-md">
                 <Field id={fieldId('teamScore')} label={`${game.team.trim() || 'Your team'} score`} required error={errorFor('teamScore')}>

@@ -32,6 +32,16 @@ import { useSession } from '../state/SessionContext.tsx'
 
 const toneLabel = (id: string) => TONES.find((t) => t.id === id)?.label ?? id
 
+/** The game status the captions were written with (their facts fingerprint is the facts as JSON). */
+function writtenStatus(key: string): string | null {
+  try {
+    const f = JSON.parse(key) as { status?: unknown }
+    return typeof f.status === 'string' ? f.status : null
+  } catch {
+    return null
+  }
+}
+
 function sameSet(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false
   const s = new Set(a)
@@ -183,6 +193,8 @@ function GroupCaptionsSection({
   const busy = Boolean(writing[group.id])
   const error = errors[group.id]
   const factsChanged = captions && captions.factsKey !== currentFactsKey
+  // Written before the game started, and it has started since: the wording may invite people to a game that's underway.
+  const startedSince = factsChanged && writtenStatus(captions.factsKey) === 'upcoming' && facts.status !== 'upcoming'
   const photosChanged = captions && !sameSet(captions.photoIds, group.photoIds)
   const shown = group.photoIds.slice(0, 6)
   const n = group.photoIds.length
@@ -224,7 +236,9 @@ function GroupCaptionsSection({
           <p className="flex items-start gap-2 rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-[12.5px] text-ink-300">
             <Info className="mt-0.5 size-4 shrink-0 text-volt" aria-hidden />
             <span>
-              {factsChanged
+              {startedSince
+                ? 'The game has started since these captions were written, so they may still talk about it as upcoming. Write new options, or edit them.'
+                : factsChanged
                 ? 'Your game details changed after these captions were written. Check them, or write new options.'
                 : 'Photos in this group changed after these captions were written.'}
             </span>

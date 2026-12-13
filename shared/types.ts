@@ -36,6 +36,8 @@ export interface GameInfo {
   date: string
   /** Optional start time, HH:MM (24h). */
   time: string
+  /** IANA time zone the date and time are in. Empty = this device's time zone. */
+  timeZone: string
   venue: string
   /** Optional occasion, e.g. "Senior Night" or "Conference opener". */
   occasion: string
