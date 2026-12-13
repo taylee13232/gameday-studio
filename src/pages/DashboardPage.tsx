@@ -16,6 +16,7 @@ import {
 } from '../lib/gameInfo.ts'
 import { HOME_AWAY } from '../lib/options.ts'
 import { useCaptions } from '../state/CaptionsContext.tsx'
+import { isReady, useWorkspace } from '../state/WorkspaceContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
@@ -205,6 +206,9 @@ function WorkflowCard() {
   const pickedCount = photoGroups.filter((g) => captionGroups[g.id]?.selectedId).length
   const captionsState: Step['state'] =
     photoGroups.length > 0 && pickedCount === photoGroups.length ? 'done' : captioned > 0 ? 'active' : 'todo'
+  const { posts, lastExportAt } = useWorkspace()
+  const readyPosts = posts.filter(isReady).length
+  const workspaceState: Step['state'] = lastExportAt ? 'done' : readyPosts > 0 ? 'active' : 'todo'
   const organizeState: Step['state'] = organized === 0 ? 'todo' : unanalyzed.length > 0 ? 'active' : 'done'
   const steps: Step[] = [
     { label: 'Game Setup', description: 'Matchup, date and platform', icon: ClipboardList, state: setupState, to: '/setup' },
@@ -217,7 +221,13 @@ function WorkflowCard() {
       state: captionsState,
       to: '/captions',
     },
-    { label: 'Workspace', description: 'Assemble final posts', icon: Send, state: 'soon' },
+    {
+      label: 'Workspace',
+      description: lastExportAt ? `Exported ${new Date(lastExportAt).toLocaleDateString()}` : readyPosts > 0 ? `${readyPosts} ${readyPosts === 1 ? 'post' : 'posts'} ready to export` : 'Assemble final posts',
+      icon: Send,
+      state: workspaceState,
+      to: '/workspace',
+    },
   ]
   const stateBadge: Record<Step['state'], { tone: 'ok' | 'warn' | 'neutral'; label: string }> = {
     done: { tone: 'ok', label: 'Complete' },
@@ -228,7 +238,7 @@ function WorkflowCard() {
 
   return (
     <Card>
-      <CardHeader eyebrow="Workflow" title="Game-day pipeline" description="Each step unlocks as it’s built and tested." />
+      <CardHeader eyebrow="Workflow" title="Game-day pipeline" description="Work through each step in order. Everything saves on this device as you go." />
       <ol className="divide-y divide-ink-700">
         {steps.map((step, i) => {
           const Icon = step.icon

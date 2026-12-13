@@ -48,15 +48,14 @@ describe('Dashboard', () => {
     expect((await screen.findAllByText('AI: Demo mode')).length).toBeGreaterThan(0)
   })
 
-  it('marks unbuilt stages as coming soon instead of linking to them', async () => {
+  it('links every stage in the navigation', async () => {
     renderApp('/')
     const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]
     expect(within(nav).getByRole('link', { name: /game setup/i })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /upload/i })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /organize/i })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /captions/i })).toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: /workspace/i })).not.toBeInTheDocument()
-    expect(within(nav).getByText('Workspace').closest('[aria-disabled="true"]')).not.toBeNull()
+    expect(within(nav).getByRole('link', { name: /workspace/i })).toHaveAttribute('href', '/workspace')
   })
 })
 
@@ -257,8 +256,8 @@ describe('Closing safety net (backup copy)', () => {
 })
 
 describe('Routing', () => {
-  it('shows a friendly page for routes that are not built yet', async () => {
-    renderApp('/workspace')
+  it('shows a friendly page for unknown addresses', async () => {
+    renderApp('/not-a-page')
     expect(await screen.findByRole('heading', { name: /this page isn’t available/i })).toBeInTheDocument()
   })
 })

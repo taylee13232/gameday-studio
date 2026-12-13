@@ -10,5 +10,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],
     restoreMocks: true,
+    // Whole-workflow UI tests take several seconds when every test file runs in parallel.
+    testTimeout: 15_000,
   },
 })

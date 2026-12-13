@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useCaptions } from '../state/CaptionsContext.tsx'
+import { useWorkspace } from '../state/WorkspaceContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import { useSession } from '../state/SessionContext.tsx'
@@ -13,6 +14,7 @@ export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; 
   const { clearAll } = usePhotos()
   const { clearOrganize } = useOrganize()
   const { clearCaptions } = useCaptions()
+  const { clearWorkspace } = useWorkspace()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -21,6 +23,7 @@ export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; 
   const confirm = async () => {
     setBusy(true)
     try {
+      await clearWorkspace()
       await clearCaptions()
       await clearOrganize()
       await clearAll()
@@ -43,7 +46,7 @@ export function StartNewGameButton({ size = 'md', goTo }: { size?: 'sm' | 'md'; 
       <ConfirmDialog
         open={open}
         title="Start a new game?"
-        body="This clears the game information, photos and captions saved in GameDay Studio on this device. Your original photo files elsewhere on your device aren’t affected. This can’t be undone."
+        body="This clears the game information, photos, captions and posts saved in GameDay Studio on this device. Your original photo files elsewhere on your device aren’t affected. This can’t be undone."
         confirmLabel="Clear and start new"
         onConfirm={() => void confirm()}
         onCancel={close}

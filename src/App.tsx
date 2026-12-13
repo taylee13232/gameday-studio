@@ -3,6 +3,8 @@
 import { Route, Routes } from 'react-router'
 import { CaptionsPage } from './pages/CaptionsPage.tsx'
 import { CaptionsProvider } from './state/CaptionsContext.tsx'
+import { WorkspaceProvider } from './state/WorkspaceContext.tsx'
+import { WorkspacePage } from './pages/WorkspacePage.tsx'
 import { AppLayout } from './components/layout/AppLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { GameSetupPage } from './pages/GameSetupPage.tsx'
@@ -21,6 +23,7 @@ export default function App() {
       <AiProvider>
       <OrganizeProvider>
       <CaptionsProvider>
+      <WorkspaceProvider>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
@@ -28,9 +31,11 @@ export default function App() {
           <Route path="upload" element={<UploadPage />} />
           <Route path="organize" element={<OrganizePage />} />
           <Route path="captions" element={<CaptionsPage />} />
+          <Route path="workspace" element={<WorkspacePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      </WorkspaceProvider>
       </CaptionsProvider>
       </OrganizeProvider>
       </AiProvider>

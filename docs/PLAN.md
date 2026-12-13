@@ -228,3 +228,41 @@ Over the limit, the counter turns red and a message appears. The caption is not 
 
 **Free and local AI:** see [AI-PROVIDERS.md](AI-PROVIDERS.md).
 
+## Implementation notes (Stage 6)
+**Status:** built and tested. It makes no network requests: the export is built in the browser.
+
+**Workspace (`/workspace`):** one post per photo group with photos, in an order the user can change.
+- **Photos:** a post starts with all of its group's photos. Users can move a photo earlier or later, make it the cover (first), take it out, or add it back. Photos added to the group later appear at the end.
+- **Caption:** the caption picked on the Captions page, editable here. Edits change that same caption, so both pages always agree. It uses the same counter, platform limits and "Verify before posting" checks.
+- **Per post:** "Copy caption", "Download post", "Include in export", and "I’ve posted this".
+- A post is exported only if it's included, has a non-empty caption and has at least one photo. Posts without a caption get a link to the Captions page.
+- Saved under `workspace:v1`. Only the user's changes are stored (post order, photo order, removed photos, posted marks, last export time). Restored after reload; cleared by "Start new game".
+
+**Export:** a ZIP named `GameDay <team> vs <opponent> <date>.zip`:
+- one folder per post, `01 Game action/`, holding numbered photos (cover first) and `caption.txt`;
+- `captions.txt` with every caption, the game, the export time and which photo version was used.
+- Two photo choices:
+  - **Original files** (default): exactly as uploaded. The notice says they can include camera and location data.
+  - **Smaller copies:** the stored 1200 px JPEGs with that data removed.
+- The ZIP writer (`src/lib/zip.ts`) is our own and adds no dependency. Files are stored uncompressed, since photos are already compressed, and names are UTF-8. It handles up to 4 GB and 65,535 files; larger exports get a clear error.
+
+**Platform image guidance (official developer docs, checked 2026-12-12):**
+
+| Platform | Images per post | Per image |
+|---|---|---|
+| Instagram | 20 | 8 MB, JPEG only |
+| X | 20 | 5 MB; JPEG, PNG, GIF, WEBP |
+| Threads | 20 | 8 MB; JPEG, PNG |
+| TikTok | 35 | not stated |
+| LinkedIn | 20 | JPEG, PNG, GIF |
+| Facebook | not stated | not stated |
+
+These are limits for publishing through each platform's API, and the apps may differ. So they are warnings, not blocks: too many photos, originals over the size limit, or originals in a format the platform doesn't accept. The warnings suggest the smaller copies, which are always JPEG.
+
+**Tested:**
+- ZIP writer: CRC-32, `unzip -t`, byte-exact contents, UTF-8 names, safe file names.
+- App tests: empty states, posts from picked captions, reorder, cover, remove and restore, post order, restore after reload, caption editing, the size and format warnings, ZIP contents for originals and copies, switched-off posts, Dashboard, Start new game.
+- Real Chrome with the production build (22 checks): a real download; `unzip -t`; originals byte-identical to the uploaded files; a GPS-tagged original keeps its metadata (as the notice says) while the smaller copies are JPEG at most 1200 px with no EXIF/GPS; `caption.txt` matches the screen; no network requests during export; mobile layout.
+- Found and fixed: clearing the caption box removed the editor. An empty caption now stays editable and just isn't exported.
+- Test-only: whole-workflow UI tests sometimes passed the 5-second per-test limit when every file ran in parallel. The limit is now 15 seconds, and 8 full runs in a row passed.
+

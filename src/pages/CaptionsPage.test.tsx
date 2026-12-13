@@ -109,7 +109,7 @@ const storedGroup = async (id: CategoryId) => (await kvGet<{ groups: Record<stri
 async function writeAll() {
   const user = userEvent.setup()
   const view = renderAt('/captions')
-  await user.click(await screen.findByRole('button', { name: 'Write all captions' }))
+  await user.click(await screen.findByRole('button', { name: 'Write all captions' }, { timeout: 5000 }))
   await waitFor(() => expect(optionsIn('Celebrations')).toHaveLength(4))
   expect(optionsIn('Game action')).toHaveLength(4)
   return { user, view }
