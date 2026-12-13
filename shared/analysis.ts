@@ -45,7 +45,7 @@ export interface PhotoAnalysis {
   source: AnalysisSource
 }
 
-/** Demo mode sends only ids and sizes, never image data. */
+/** Demo mode sends only these fields. Live mode also sends each resized photo. */
 export interface AnalyzeRequestPhoto {
   id: string
   width: number
@@ -56,10 +56,29 @@ export interface AnalyzeRequest {
   photos: AnalyzeRequestPhoto[]
 }
 
+/** What one live request cost, from the token counts Anthropic reported. */
+export interface AnalysisUsage {
+  model: string
+  inputTokens: number
+  outputTokens: number
+  costUsd: number
+}
+
 export interface AnalyzeResponse {
   mode: 'demo' | 'live'
   results: PhotoAnalysis[]
+  /** Photos that couldn't be analyzed in this request (they can be retried). */
+  failed: { id: string; reason: string }[]
+  /** Present for live requests. */
+  usage?: AnalysisUsage
 }
+
+/** Live mode: the multipart field holding the JSON `AnalyzeRequest`, and each image's field name. */
+export const ANALYZE_META_FIELD = 'meta'
+export const analyzeImageField = (id: string) => `image:${id}`
+
+/** Error codes the app reacts to. */
+export type AnalyzeErrorCode = 'mode-mismatch' | 'invalid' | 'too-large' | 'ai-auth' | 'ai-busy' | 'ai-rejected' | 'ai-error'
 
 export const ANALYZE_MAX_PHOTOS = 200
 

@@ -7,6 +7,10 @@ export interface HealthResponse {
   ok: true
   service: 'gameday-studio'
   aiMode: AiMode
+  /** The model that analyzes photos (in demo mode: the one that would be used). */
+  analysisModel: string
+  /** Photos per analysis request. */
+  analysisBatchSize: number
 }
 
 export type PlatformId = 'instagram' | 'x' | 'facebook' | 'linkedin' | 'tiktok' | 'threads'

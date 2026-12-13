@@ -2,8 +2,9 @@
 // assigns categories and attributes from a hash of each photo's id, so results
 // are stable for the same photo and spread across all groups for testing.
 import { GROUP_SIZES, SETTINGS, SHOT_TYPES } from '../../shared/analysis.ts'
-import type { AnalyzeRequestPhoto, CategoryId, PhotoAnalysis } from '../../shared/analysis.ts'
-import type { AnalysisProvider } from './provider.ts'
+import type { AnalyzeRequestPhoto, CategoryId } from '../../shared/analysis.ts'
+import { DEFAULT_ANALYSIS_MODEL } from '../../shared/pricing.ts'
+import type { AnalysisProvider, AnalyzeOutcome } from './provider.ts'
 
 // Roughly how often each category appears in demo results (weights sum to 100).
 const WEIGHTS: [CategoryId, number][] = [
@@ -42,8 +43,10 @@ export const DEMO_DESCRIPTION = 'Demo placeholder. This is not an AI description
 
 export const demoProvider: AnalysisProvider = {
   mode: 'demo',
-  async analyze(photos: AnalyzeRequestPhoto[]): Promise<PhotoAnalysis[]> {
-    return photos.map((p) => {
+  /** The model live mode would use; shown in cost estimates. Demo calls no model. */
+  model: DEFAULT_ANALYSIS_MODEL,
+  async analyze(photos: AnalyzeRequestPhoto[]): Promise<AnalyzeOutcome> {
+    const results = photos.map((p) => {
       const h = hash(p.id)
       return {
         photoId: p.id,
@@ -55,8 +58,9 @@ export const demoProvider: AnalysisProvider = {
           groupSize: pick(GROUP_SIZES, h >>> 16),
           action: 'demo placeholder',
         },
-        source: 'demo',
+        source: 'demo' as const,
       }
     })
+    return { results, failed: [] }
   },
 }

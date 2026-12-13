@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useSession } from '../../state/SessionContext.tsx'
-import { useAiMode } from '../../state/useAiMode.ts'
+import { useAi } from '../../state/AiContext.tsx'
 import { formatGameDate } from '../../lib/gameInfo.ts'
 import { cx } from '../styles.ts'
 import { NAV_ITEMS } from './navigation.ts'
@@ -78,7 +78,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarContents({ onNavigate }: { onNavigate?: () => void }) {
-  const ai = useAiMode()
+  const ai = useAi().status
   return (
     <div className="flex h-full flex-col gap-8 px-3 py-5">
       <div className="px-2">

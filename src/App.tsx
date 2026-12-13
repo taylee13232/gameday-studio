@@ -5,6 +5,7 @@ import { AppLayout } from './components/layout/AppLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { GameSetupPage } from './pages/GameSetupPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
+import { AiProvider } from './state/AiContext.tsx'
 import { OrganizeProvider } from './state/OrganizeContext.tsx'
 import { PhotosProvider } from './state/PhotosContext.tsx'
 import { OrganizePage } from './pages/OrganizePage.tsx'
@@ -15,6 +16,7 @@ export default function App() {
   return (
     <SessionProvider>
       <PhotosProvider>
+      <AiProvider>
       <OrganizeProvider>
       <Routes>
         <Route element={<AppLayout />}>
@@ -26,6 +28,7 @@ export default function App() {
         </Route>
       </Routes>
       </OrganizeProvider>
+      </AiProvider>
       </PhotosProvider>
     </SessionProvider>
   )

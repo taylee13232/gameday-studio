@@ -49,9 +49,9 @@ Verified on 2026-12-12 against the official pricing page.
 | `claude-sonnet-5-5` | 2.00 | 10.00 |
 | `claude-haiku-5-5` | 0.10 (requests ≤100K tokens) | 0.50 (requests ≤100K tokens) |
 
-- Haiku 5.5 requests over 100K tokens cost $0.50 / $2.50, so analysis is sent in batches of about 20 photos.
+- Haiku 5.5 requests over 100K tokens cost $0.50 / $2.50, so analysis is sent in batches of 10 photos (about 16K tokens each).
 - Image tokens = ⌈w/28⌉ × ⌈h/28⌉. A 1200×800 resize costs 1,247 tokens.
-- Estimates: 50 photos ≈ $0.71 (Opus), $0.35 (Sonnet), $0.02 (Haiku).
+- Estimates (Stage 4 formula, 1200 × 900 copies): 50 photos ≈ $0.48 (Opus), $0.24 (Sonnet), $0.012 (Haiku).
 - Use Haiku 5.5 for testing. At Stage 4, compare all three models on one 30-photo set; the user chooses the default.
 - Separate settings for the analysis model and the caption model. A developer panel shows the real cost of each run from reported token counts.
 
@@ -132,3 +132,57 @@ Verified on 2026-12-12 against the official pricing page.
   - Removing a photo removes its entry.
   - Only photos added after organizing are sent when "Organize new photos" is used.
   - "Start new game" clears the groups.
+
+## Implementation notes (Stage 4)
+**Status:** built and tested against a local mock of the Anthropic API. **No real AI call has been made.** These still need a real key to verify:
+- result quality (are categories and groups useful?) — the Stage 4 decision gate on extra similarity features;
+- real token counts and costs versus the estimates;
+- refusal rate on real sports photos;
+- the model comparison (Haiku vs Sonnet vs Opus on 30 photos), which needs approval because it costs money.
+
+**Verified on 2026-12-12 (official Anthropic pages):**
+- Model ID `claude-haiku-5-5` (no dated variant). 1M context, 128K output, image input, structured outputs supported.
+- Pricing $0.10 / $0.50 per million input / output tokens for prompts up to 100K tokens; $0.50 / $2.50 above.
+- Image tokens = ⌈w/28⌉ × ⌈h/28⌉. 10 MB per image, 600 images per request, 128 MB per request.
+- Minimum credit purchase $5; no free tier or free credits; credits expire after one year and are non-refundable.
+- API data: deleted within 30 days (up to 2 years if flagged for a usage-policy violation; longer if required by law); not used for training by default.
+- Monthly spend limits can be set in the Claude Console (organization or workspace).
+
+**How a run works:**
+1. The user clicks "Organize with AI". A dialog shows the consent notice (first time only; a checkbox must be ticked) and the estimated cost.
+2. The app sends the stored analysis copies (at most 1200 px, EXIF/GPS removed) to `/api/analyze` as multipart form data, 10 per request, 2 requests at a time. Only id, width and height go with them.
+3. The Worker checks everything, then calls Claude Haiku 5.5 with the official SDK (`@anthropic-ai/sdk`): structured output (JSON schema), `effort: low`, an output cap of 1000 + 400 tokens per photo. Photos are labeled p1…p10; photo ids never go to Anthropic.
+4. Answers are validated and mapped back; missing or invalid ones are reported as failed and can be retried. Jersey-number mentions are removed. A refusal fails the batch but still reports its cost.
+5. Each batch's results and real cost (from the reported token counts) are saved on the device immediately, so Stop or an error keeps finished work.
+
+**Limits that prevent unexpectedly large requests (server-side, before any AI call):**
+- At most 10 photos per request; JPEG only; at most 2 MB and 1600 px per image, checked from the real JPEG header (not the size the browser claims); body at most about 20 MB.
+- Estimated input at most 60K tokens per request (well under the 100K price step), and worst-case cost at most $0.05 per request.
+- Only one model (Haiku 5.5) can be used; others need a code change.
+- In the app: an estimate and confirmation before every run, a Stop button, and at most 200 photos per game.
+- Not yet: protection against other people calling a deployed server. An access code and rate limit come in Stage 7, before any deploy.
+
+**Estimated cost (Claude Haiku 5.5, 1200 × 900 copies):**
+
+| Photos | About | At most |
+|---|---|---|
+| 30 | $0.0072 | $0.012 |
+| 50 | $0.012 | $0.021 |
+| 100 | $0.024 | $0.041 |
+| 200 | $0.048 | $0.083 |
+
+"About" assumes 150 output tokens per photo; "At most" assumes every answer uses its full output cap. The instructions-and-schema overhead is counted as 2,000 tokens per request, which a test checks is generous. Re-running costs the same again. For comparison, 50 photos would be about $0.24 on Sonnet 5.5 and $0.48 on Opus 5.5.
+
+**Configuration:**
+- `ANTHROPIC_API_KEY` is declared with `bindings.secret()` in `cloudflare.config.ts`; its value comes from `.dev.vars` locally or a Cloudflare secret. Without it: demo mode. Cloudflare's local tools then print a "Missing required secrets" warning, which is harmless. **Stage 8 question:** whether Cloudflare blocks deploying while a declared secret is unset.
+- `AI_MODE` (text, default `'auto'`): `'demo'` turns AI off.
+- `.dev.vars` does not override text settings with this config format, and undeclared variables don't reach the Worker. The code supports `ANTHROPIC_BASE_URL` (localhost only) for tests, but it isn't declared in the committed config. The browser test adds it temporarily to point at a mock server.
+
+**Tested:**
+- Worker unit tests (no network): request shape, image encoding, schema, answer mapping, jersey filtering, refusals, error mapping, every limit, and the cost cap.
+- App tests: the consent flow, batches of 10, sending only stored copies, recorded cost, Stop, partial failures, demo-to-AI upgrade, and withdrawing consent.
+- Real Chrome with the production build and Cloudflare's local runtime against a mock Anthropic API (22 checks):
+  - The sent images are JPEGs of at most 1200 px with no EXIF or GPS; no originals or photo ids are sent.
+  - The browser talks only to the app server; the key stays on the server.
+  - The real-cost display matches the reported usage.
+  - Mobile layout works.

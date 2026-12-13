@@ -1,20 +1,37 @@
 // GameDay Studio server (Cloudflare Worker).
 // Only requests to /api/* reach this code; the website itself is served as
 // static files. The AI key lives only here, as a secret, never in the browser.
+import { ANALYSIS_BATCH_SIZE, DEFAULT_ANALYSIS_MODEL } from '../shared/pricing.ts'
 import type { HealthResponse } from '../shared/types.ts'
+import { createClaudeProvider } from './ai/claude.ts'
 import { demoProvider } from './ai/demo.ts'
 import type { AnalysisProvider } from './ai/provider.ts'
 import { json } from './http.ts'
 import { handleAnalyze } from './routes/analyze.ts'
 
 export interface Env {
-  /** Set in .dev.vars locally or as a Cloudflare secret. Optional: without it the app runs in demo mode. */
+  /** Set in .dev.vars locally or as a Cloudflare secret. Without it the app runs in demo mode. */
   ANTHROPIC_API_KEY?: string
+  /** "demo" forces demo mode even when a key is set (an off switch for AI spending). */
+  AI_MODE?: string
+  /** Local testing only: point at a mock Anthropic API. Ignored unless it is a localhost URL. */
+  ANTHROPIC_BASE_URL?: string
 }
 
-/** Picks the analysis provider. The live (Claude) provider is added in Stage 4. */
-function providerFor(_env: Env): AnalysisProvider {
-  return demoProvider
+export function localBaseUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost') ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function providerFor(env: Env): AnalysisProvider {
+  const key = env.ANTHROPIC_API_KEY?.trim()
+  if (!key || env.AI_MODE?.trim().toLowerCase() === 'demo') return demoProvider
+  return createClaudeProvider({ apiKey: key, model: DEFAULT_ANALYSIS_MODEL, baseURL: localBaseUrl(env.ANTHROPIC_BASE_URL) })
 }
 
 export default {
@@ -23,7 +40,13 @@ export default {
 
     if (url.pathname === '/api/health' && request.method === 'GET') {
       const provider = providerFor(env)
-      const body: HealthResponse = { ok: true, service: 'gameday-studio', aiMode: provider.mode }
+      const body: HealthResponse = {
+        ok: true,
+        service: 'gameday-studio',
+        aiMode: provider.mode,
+        analysisModel: provider.model,
+        analysisBatchSize: ANALYSIS_BATCH_SIZE,
+      }
       return json(body)
     }
 

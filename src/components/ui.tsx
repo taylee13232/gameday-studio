@@ -201,6 +201,9 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   busy,
+  confirmVariant = 'danger',
+  confirmDisabled,
+  wide,
 }: {
   open: boolean
   title: string
@@ -209,6 +212,9 @@ export function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
   busy?: boolean
+  confirmVariant?: Variant
+  confirmDisabled?: boolean
+  wide?: boolean
 }) {
   const titleId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -230,7 +236,12 @@ export function ConfirmDialog({
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-xl border border-ink-600 bg-ink-850 p-5 shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={cx('max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-850 p-5 shadow-2xl', wide ? 'max-w-lg' : 'max-w-md')}
+      >
         <h2 id={titleId} className="font-display text-base font-semibold">
           {title}
         </h2>
@@ -239,7 +250,7 @@ export function ConfirmDialog({
           <Button ref={cancelRef} onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={busy}>
+          <Button variant={confirmVariant} onClick={onConfirm} disabled={busy || confirmDisabled}>
             {confirmLabel}
           </Button>
         </div>

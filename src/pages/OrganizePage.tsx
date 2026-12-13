@@ -11,14 +11,17 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { AlertTriangle, ArrowRight, Check, FlaskConical, Images, Loader2, RotateCcw, Sparkles, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, FlaskConical, Images, Loader2, RotateCcw, Sparkles, Square, Undo2 } from 'lucide-react'
 import { CATEGORIES, SETTING_LABELS, SHOT_LABELS } from '../../shared/analysis.ts'
 import type { PhotoAnalysis } from '../../shared/analysis.ts'
+import { AiCostPanel, AnalyzeConfirmDialog } from '../components/ai/AiPanels.tsx'
 import { Lightbox } from '../components/photos/Lightbox.tsx'
 import { cx } from '../components/styles.ts'
 import { Badge, Button, ButtonLink, ConfirmDialog, Select } from '../components/ui.tsx'
 import type { PhotoGroup } from '../lib/grouping/strategy.ts'
+import { useAi } from '../state/AiContext.tsx'
 import { useOrganize } from '../state/OrganizeContext.tsx'
+import type { AnalyzeScope } from '../state/OrganizeContext.tsx'
 import { usePhotos } from '../state/PhotosContext.tsx'
 import type { PhotoMeta } from '../state/PhotosContext.tsx'
 
@@ -29,8 +32,8 @@ function DemoBanner() {
       <div className="text-[13px] leading-relaxed">
         <p className="font-semibold tracking-wide text-warn">DEMO MODE: results are not AI-generated</p>
         <p className="mt-1 text-ink-300">
-          No AI service is connected, so photos are placed into groups at random to let you test organizing. No photos
-          were sent anywhere: the server received only photo IDs and sizes.
+          No AI service is connected, so photos are placed into groups by a placeholder rule that doesn’t look at them. This
+          lets you test organizing. No photos were sent anywhere: the server received only photo IDs and sizes.
         </p>
       </div>
     </div>
@@ -39,7 +42,31 @@ function DemoBanner() {
 
 function attributeLine(a: PhotoAnalysis | undefined): string {
   if (!a) return ''
-  return `${SHOT_LABELS[a.attributes.shotType] ?? ''} · ${SETTING_LABELS[a.attributes.setting] ?? ''}`
+  const shot = SHOT_LABELS[a.attributes.shotType] ?? ''
+  if (a.source === 'ai' && a.attributes.action) return `${a.attributes.action} · ${shot.toLowerCase()}`
+  return `${shot} · ${SETTING_LABELS[a.attributes.setting] ?? ''}`
+}
+
+function ProgressBar({ done, total, live, onStop }: { done: number; total: number; live: boolean; onStop: () => void }) {
+  const pct = total ? Math.round((done / total) * 100) : 0
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-ink-600 bg-ink-850 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex-1">
+        <p className="flex items-center gap-2 text-[13px] text-ink-200" role="status">
+          <Loader2 className="size-3.5 animate-spin text-volt" aria-hidden />
+          {live ? 'Analyzing with AI' : 'Organizing'}: {done} of {total} photos
+        </p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700" aria-hidden>
+          <div className="h-full rounded-full bg-volt transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      {live && (
+        <Button size="sm" variant="ghost" onClick={onStop}>
+          <Square className="size-3.5" aria-hidden /> Stop
+        </Button>
+      )}
+    </div>
+  )
 }
 
 interface CardProps {
@@ -148,7 +175,26 @@ function GroupSection({
 
 export function OrganizePage() {
   const { items } = usePhotos()
-  const { loaded, mode, groups, unanalyzed, analyses, overrides, photosById, analyzing, error, analyze, movePhotos, undoMoves } = useOrganize()
+  const {
+    loaded,
+    groups,
+    unanalyzed,
+    demoCount,
+    analyses,
+    overrides,
+    photosById,
+    analyzing,
+    progress,
+    error,
+    targetsFor,
+    analyze,
+    cancelAnalyze,
+    movePhotos,
+    undoMoves,
+  } = useOrganize()
+  const { status: aiStatus } = useAi()
+  const live = aiStatus === 'live'
+  const [confirmAi, setConfirmAi] = useState<AnalyzeScope | null>(null)
   const { getOriginal, removePhoto } = usePhotos()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -175,6 +221,12 @@ export function OrganizePage() {
     },
     [movePhotos],
   )
+
+  /** AI runs need a confirmation (and consent the first time); demo runs start right away. */
+  const run = (scope: AnalyzeScope) => {
+    if (live) setConfirmAi(scope)
+    else void analyze(scope)
+  }
 
   const onDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id))
   const onDragEnd = (e: DragEndEvent) => {
@@ -247,7 +299,11 @@ export function OrganizePage() {
   }
 
   const nothingYet = organizedCount === 0
-  const showDemo = mode === 'demo' || (nothingYet && mode === null)
+  const showDemo = !live && (demoCount > 0 || nothingYet)
+  /** In AI mode, photos without AI results (new ones and demo placeholders). */
+  const pending = live ? targetsFor('new') : unanalyzed
+  const pendingDemo = live ? pending.filter((m) => analyses[m.id]?.source === 'demo').length : 0
+  const allPhotos = Object.values(photosById)
 
   return (
     <div>
@@ -261,6 +317,8 @@ export function OrganizePage() {
           </p>
         )}
 
+        {progress && <ProgressBar done={progress.done} total={progress.total} live={live} onStop={cancelAnalyze} />}
+
         {nothingYet ? (
           <div className="flex flex-col items-start gap-4 rounded-xl border border-ink-700 bg-ink-850 p-6 sm:p-8">
             <Sparkles className="size-6 text-volt" aria-hidden />
@@ -271,24 +329,31 @@ export function OrganizePage() {
                 placed side by side, and you can move any photo to a different group.
               </p>
             </div>
-            <Button variant="primary" onClick={() => void analyze('all')} disabled={analyzing}>
+            <Button variant="primary" onClick={() => run('all')} disabled={analyzing || aiStatus === 'checking'}>
               {analyzing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
-              {analyzing ? 'Organizing…' : 'Organize photos (demo)'}
+              {analyzing ? 'Organizing…' : live ? 'Organize with AI' : 'Organize photos (demo)'}
             </Button>
+            {live && <p className="text-[12px] text-ink-500">You’ll see the estimated cost and what is shared before anything is sent.</p>}
           </div>
         ) : (
           <>
-            {unanalyzed.length > 0 && (
+            {pending.length > 0 && !analyzing && (
               <div className="flex flex-col gap-3 rounded-lg border border-ink-600 bg-ink-850 px-4 py-3 sm:flex-row sm:items-center">
                 <p className="flex-1 text-[13px] text-ink-300">
-                  {unanalyzed.length === 1 ? '1 new photo isn’t' : `${unanalyzed.length} new photos aren’t`} organized yet.
+                  {live
+                    ? pendingDemo > 0
+                      ? `${pending.length === 1 ? '1 photo is' : `${pending.length} photos are`} not organized with AI yet${pendingDemo === pending.length ? ' (they have demo placeholder groups)' : ''}.`
+                      : `${pending.length === 1 ? '1 photo isn’t' : `${pending.length} photos aren’t`} organized yet.`
+                    : `${pending.length === 1 ? '1 new photo isn’t' : `${pending.length} new photos aren’t`} organized yet.`}
                 </p>
-                <Button size="sm" variant="primary" onClick={() => void analyze('new')} disabled={analyzing}>
-                  {analyzing && <Loader2 className="size-3.5 animate-spin" aria-hidden />} Organize new photos
+                <Button size="sm" variant="primary" onClick={() => run('new')} disabled={analyzing}>
+                  {live ? 'Organize with AI' : 'Organize new photos'}
                 </Button>
               </div>
             )}
 
+            {/* Toolbar + groups share a wrapper so the sticky toolbar stops at the last group. */}
+            <div className="flex flex-col gap-5">
             {/* Selection toolbar: the keyboard- and touch-friendly way to move photos */}
             <div className="sticky top-14 z-20 -mx-1 flex flex-col gap-2 rounded-xl border border-ink-700 bg-ink-900/95 p-2.5 backdrop-blur-md sm:flex-row sm:items-center">
               <p className="px-1.5 text-[13px] text-ink-300">
@@ -368,6 +433,7 @@ export function OrganizePage() {
                 ) : null}
               </DragOverlay>
             </DndContext>
+            </div>
 
             <div className="flex flex-col gap-3 rounded-xl border border-ink-700 bg-ink-900 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[12px] text-ink-400">Groups and your moves are saved on this device.</p>
@@ -380,6 +446,8 @@ export function OrganizePage() {
             </div>
           </>
         )}
+
+        <AiCostPanel photos={allPhotos} />
       </div>
 
       <p className="sr-only" role="status" aria-live="polite">
@@ -400,15 +468,30 @@ export function OrganizePage() {
         />
       )}
 
+      <AnalyzeConfirmDialog
+        open={confirmAi !== null}
+        photos={confirmAi ? targetsFor(confirmAi) : []}
+        onCancel={() => setConfirmAi(null)}
+        onConfirm={() => {
+          const scope = confirmAi
+          setConfirmAi(null)
+          if (scope) void analyze(scope)
+        }}
+      />
+
       <ConfirmDialog
         open={confirmRerun}
         title="Re-run organization?"
-        body="All photos will be grouped again. Photos you moved by hand stay where you put them."
-        confirmLabel="Re-run"
+        body={
+          live
+            ? 'All photos will be analyzed by AI again, which costs the same as the first time. You’ll see the estimate next. Photos you moved by hand stay where you put them.'
+            : 'All photos will be grouped again. Photos you moved by hand stay where you put them.'
+        }
+        confirmLabel={live ? 'Continue' : 'Re-run'}
         onCancel={() => setConfirmRerun(false)}
         onConfirm={() => {
           setConfirmRerun(false)
-          void analyze('all')
+          run('all')
         }}
       />
     </div>

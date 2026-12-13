@@ -1,7 +1,7 @@
 import { AlertTriangle, Check, CloudOff, Loader2 } from 'lucide-react'
 import { usePhotos } from '../../state/PhotosContext.tsx'
 import { useSession } from '../../state/SessionContext.tsx'
-import type { AiStatus } from '../../state/useAiMode.ts'
+import type { AiStatus } from '../../state/AiContext.tsx'
 import { cx } from '../styles.ts'
 
 function formatSavedTime(iso?: string): string {
@@ -84,7 +84,11 @@ export function AiModeBadge({ status }: { status: AiStatus }) {
       label: 'AI: Demo mode',
       detail: 'No AI service is connected. Nothing is sent to an AI provider.',
     },
-    live: { dot: 'bg-ok', label: 'AI: Connected', detail: 'The server has an AI key configured.' },
+    live: {
+      dot: 'bg-ok',
+      label: 'AI: Connected',
+      detail: 'Photos are sent to Anthropic only when you choose to organize with AI.',
+    },
     offline: { dot: 'bg-bad', label: 'Server unreachable', detail: 'The app server could not be reached.' },
   }
   const s = map[status]
