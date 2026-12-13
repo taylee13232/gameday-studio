@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowDown,
@@ -13,12 +13,14 @@ import {
   MessageSquareText,
   Plus,
   Send,
+  Share2,
   Star,
   X,
 } from 'lucide-react'
 import type { CategoryId } from '../../shared/analysis.ts'
 import { CaptionChecks } from '../components/captions/CaptionChecks.tsx'
 import { cx } from '../components/styles.ts'
+import { InstagramShareDialog } from '../components/workspace/InstagramShare.tsx'
 import { Badge, Button, ButtonLink, Segmented, TextArea } from '../components/ui.tsx'
 import { copyText } from '../lib/clipboard.ts'
 import { downloadBlob } from '../lib/download.ts'
@@ -127,8 +129,9 @@ function PostCard({
   const { setIncluded, setPosted, movePost } = useWorkspace()
   const { facts, editOption } = useCaptions()
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null)
+  const [sharing, setSharing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const metas = post.photoIds.flatMap((id) => (photosById[id] ? [photosById[id]] : []))
+  const metas = useMemo(() => post.photoIds.flatMap((id) => (photosById[id] ? [photosById[id]] : [])), [post.photoIds, photosById])
   const warnings = postWarnings(
     facts.platform,
     metas.map((m) => ({ name: m.name, size: sizeOf(m, version) })),
@@ -137,12 +140,21 @@ function PostCard({
   const ready = post.caption !== null && post.caption.text.trim() !== '' && post.photoIds.length > 0
   const textId = `post-caption-${post.id}`
 
-  const copy = async () => {
+  const copy = async (keep = false) => {
     if (!post.caption) return
     const ok = await copyText(post.caption.text)
     setCopied(ok ? 'ok' : 'fail')
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(null), 2500)
+    if (!keep) timer.current = setTimeout(() => setCopied(null), 2500)
+  }
+  const closeShare = useCallback(() => {
+    setSharing(false)
+    setCopied(null)
+  }, [])
+  /** Copies the caption right away (while the tap still counts), then opens the steps. */
+  const startShare = () => {
+    setSharing(true)
+    void copy(true)
   }
 
   return (
@@ -217,11 +229,26 @@ function PostCard({
             <Button size="sm" variant="secondary" onClick={() => void copy()} disabled={!post.caption?.text.trim()}>
               <ClipboardCopy className="size-3.5" aria-hidden /> {copied === 'ok' ? 'Copied' : 'Copy caption'}
             </Button>
+            <Button size="sm" variant="primary" onClick={startShare} disabled={!ready || busy}>
+              <Share2 className="size-3.5" aria-hidden /> Share to Instagram
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => onDownload(post)} disabled={!ready || busy}>
-              <Download className="size-3.5" aria-hidden /> Download post
+              <Download className="size-3.5" aria-hidden /> Download post (ZIP)
             </Button>
           </div>
-          {copied === 'fail' && <p className="text-[12px] text-bad">Couldn’t copy. Select the text and copy it yourself.</p>}
+          {sharing && post.caption && (
+            <InstagramShareDialog
+              label={post.label}
+              caption={post.caption.text}
+              metas={metas}
+              previews={previews}
+              version={version}
+              copied={copied}
+              onCopy={() => void copy(true)}
+              onClose={closeShare}
+            />
+          )}
+          {copied === 'fail' && !sharing && <p className="text-[12px] text-bad">Couldn’t copy. Select the text and copy it yourself.</p>}
           <span className="sr-only" role="status" aria-live="polite">
             {copied === 'ok' ? 'Caption copied.' : ''}
           </span>

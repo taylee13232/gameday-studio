@@ -352,6 +352,27 @@ Full review and deployment checklist: [SECURITY.md](SECURITY.md).
   - Weakest remaining area: warm-ups and posed photos (Other 5/10) often go to coaching, celebration or game action.
 - Regression test: `src/lib/device/classify.test.ts` checks 12 real photos through stored model embeddings (numbers only, no images; public, freely licensed photos; no names). That includes three crowd photos that went to Other before, among them a tailgate crowd like the reported one. The test fails on the old descriptions and passes on the new ones.
 
+## Implementation notes (final polish: captions and Instagram hand-off, 2026-12-13)
+**Captions (demo templates and the AI prompt):**
+- The date is no longer added to captions by default. It appears only for upcoming games, where the day and start time help ("Game time: Saturday, 7:00 PM").
+- The four tones now differ in shape, not just wording:
+  - Professional: what the photos show, the matchup and venue, then the score.
+  - Energetic: a fan-facing hype line with no logistics.
+  - Short: one line plus the matchup.
+  - Storytelling: the moment first, then the setting, then how it ended.
+- Each category has four phrasings per tone, so "new options" always changes every tone.
+- The facts rule is unchanged: a test runs every template through the fact check.
+- The AI prompt gained matching style rules (moment-focused, distinct tones, no date unless relevant).
+- Fact-check fix: a sentence ending in a known name ("…at Hawk Arena. Final: …") no longer runs into the next sentence and gets flagged as an unknown name. Short abbreviations like "St." still join.
+
+**Share to Instagram (workspace):**
+- Each post card has **Share to Instagram**. It copies the caption at once and opens three steps: the caption, the photos and publishing.
+- Photos:
+  - **Share photos** opens the device's share menu, where Instagram or Save Images appear. It's shown only when the browser can share files.
+  - **Save all photos** and a **Save** button for each photo download them, numbered in post order. The files follow the page's Originals or Smaller copies choice.
+- The panel states that GameDay Studio can't post to Instagram and the user publishes the post themselves. There is no account connection and no API.
+- The per-post and full ZIP downloads are unchanged, as the backup.
+
 ## Implementation notes (Stage 8: deployment, demo only)
 - Cloudflare Workers Builds connected to `taylee13232/gameday-studio`, production branch `main`, Workers Free plan.
 - Build command `npm run build` (type check, Vite build, 25 MiB file check). Deploy command `npx cf deploy --prebuilt`, which deploys that exact build.

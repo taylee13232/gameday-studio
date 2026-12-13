@@ -247,7 +247,7 @@ describe('Final workspace', () => {
     expect(screen.getByText(/about 14 MB/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: 'Smaller copies' }))
-    expect(within(post('Game action')).queryByText(/Instagram/)).not.toBeInTheDocument()
+    expect(within(post('Game action')).queryByText(/Instagram’s|Instagram accepts/)).not.toBeInTheDocument()
     expect(screen.getByText(/about 586 KB/)).toBeInTheDocument()
   })
 
@@ -276,12 +276,67 @@ describe('Final workspace', () => {
 
     // Smaller copies: JPEG names and the stored copies, not the originals.
     await user.click(screen.getByRole('radio', { name: 'Smaller copies' }))
-    await user.click(within(post('Game action')).getByRole('button', { name: 'Download post' }))
+    await user.click(within(post('Game action')).getByRole('button', { name: 'Download post (ZIP)' }))
     await waitFor(() => expect(downloads).toHaveLength(2))
     const copies = await unzip(downloads[1].blob)
     expect(downloads[1].name).toBe('GameDay Westbrook Hawks vs Lakeside Pioneers 2026-11-14 Game action.zip')
     expect(copies['01 Game action/03 IMG_0003.jpg']).toBe('copy-p3')
     expect(copies['captions.txt']).toContain('camera and location data removed')
+  })
+
+  it('Share to Instagram copies the caption, hands over the photos in order, and says posting is manual', async () => {
+    await seed()
+    const { user } = await openWorkspace()
+    await user.click(within(post('Game action')).getByRole('button', { name: 'Share to Instagram' }))
+    const dialog = await screen.findByRole('dialog', { name: /Share “Game action” to Instagram/ })
+    expect(dialog).toHaveTextContent('can’t post to Instagram for you')
+    expect(dialog).toHaveTextContent('you publish the post yourself')
+    await within(dialog).findByText('Caption copied. You’ll paste it in Instagram.')
+    expect(await navigator.clipboard.readText()).toBe('Game action from Westbrook Hawks vs. Lakeside Pioneers.')
+
+    // No share menu in this browser: saving is the main action.
+    const list = await within(dialog).findByRole('list', { name: 'Photos in this post' })
+    expect(within(dialog).queryByRole('button', { name: 'Share photos' })).not.toBeInTheDocument()
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent?.replace(/Save$/, '').trim())).toEqual([
+      '01 IMG_0001.jpg',
+      '02 IMG_0002.jpg',
+      '03 IMG_0003.heic',
+    ])
+    await user.click(within(list).getByRole('button', { name: 'Save 02 IMG_0002.jpg' }))
+    expect(downloads.map((d) => d.name)).toEqual(['02 IMG_0002.jpg'])
+    expect(await downloads[0].blob.text()).toBe('original-p2')
+    await user.click(within(dialog).getByRole('button', { name: 'Save all photos' }))
+    await waitFor(() => expect(downloads).toHaveLength(4), { timeout: 4000 })
+    expect(downloads.slice(1).map((d) => d.name)).toEqual(['01 IMG_0001.jpg', '02 IMG_0002.jpg', '03 IMG_0003.heic'])
+
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('uses the share menu when the browser can share files', async () => {
+    const shared: File[][] = []
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async (d: { files: File[] }) => void shared.push(d.files),
+    })
+    try {
+      await seed()
+      const { user } = await openWorkspace()
+      await user.click(screen.getByRole('radio', { name: 'Smaller copies' }))
+      await user.click(within(post('Game action')).getByRole('button', { name: 'Share to Instagram' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(await within(dialog).findByRole('button', { name: 'Share photos' }))
+      expect(shared).toHaveLength(1)
+      expect(shared[0].map((f) => [f.name, f.type])).toEqual([
+        ['01 IMG_0001.jpg', 'image/jpeg'],
+        ['02 IMG_0002.jpg', 'image/jpeg'],
+        ['03 IMG_0003.jpg', 'image/jpeg'],
+      ])
+      expect(await shared[0][2].text()).toBe('copy-p3')
+    } finally {
+      Reflect.deleteProperty(navigator, 'canShare')
+      Reflect.deleteProperty(navigator, 'share')
+    }
   })
 
   it('leaves out posts that are switched off', async () => {

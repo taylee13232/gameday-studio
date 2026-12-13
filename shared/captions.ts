@@ -264,15 +264,25 @@ export function factCheck(text: string, f: CaptionFacts): VerifyFlag[] {
   // the first word); two or more there, like "Jordan Smith", are still checked.
   const known = (w: string) => factWords.has(w) || COMMON.has(w) || MONTHS.includes(w) || MONTHS_SHORT.includes(w) || WEEKDAYS.includes(w)
   for (const m of scrubbed.matchAll(/(?<![#@\w'’])[A-Z][\p{L}'’.-]*(?:\s+[A-Z][\p{L}'’.-]*)*/gu)) {
-    const phrase = m[0].replace(/[.'’-]+$/, '')
-    let ws: string[] = words(phrase)
-    const before = scrubbed.slice(0, m.index).replace(/[ \t"“'‘(\p{Extended_Pictographic}\uFE0F]+$/u, '')
-    const sentenceStart = before === '' || /[.!?:…\n]$/.test(before)
-    if (sentenceStart) {
-      if (ws.length === 1) continue
-      ws = ws.slice(1)
+    // A full word ending in a period ends the sentence ("…at Hawk Arena. Final: …"),
+    // so the next capitalized word starts a new phrase. Short ones like "St." or "J." don't.
+    const segments: string[][] = [[]]
+    for (const token of m[0].split(/\s+/)) {
+      segments[segments.length - 1].push(token)
+      if (/\p{L}{4,}\.$/u.test(token)) segments.push([])
     }
-    if (ws.some((w) => !known(w))) add({ kind: 'name', text: phrase, message: `“${phrase}” isn’t in your game details. Check that it’s correct.` })
+    const before = scrubbed.slice(0, m.index).replace(/[ \t"“'‘(\p{Extended_Pictographic}\uFE0F]+$/u, '')
+    segments.forEach((seg, i) => {
+      if (seg.length === 0) return
+      const phrase = seg.join(' ').replace(/[.'’-]+$/, '')
+      let ws: string[] = words(phrase)
+      const sentenceStart = i > 0 || before === '' || /[.!?:…\n]$/.test(before)
+      if (sentenceStart) {
+        if (ws.length === 1) return
+        ws = ws.slice(1)
+      }
+      if (ws.some((w) => !known(w))) add({ kind: 'name', text: phrase, message: `“${phrase}” isn’t in your game details. Check that it’s correct.` })
+    })
   }
 
   return flags

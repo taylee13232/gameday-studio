@@ -68,13 +68,40 @@ describe('template captions (demo mode)', () => {
 
   it('state a result only for a final game with a score, and match it', () => {
     const text = (v: Partial<CaptionFacts>) => templateCaptions({ ...base, ...v }, 'celebration').map((c) => c.text).join('\n')
-    expect(text({})).toMatch(/A win for Riverside Hawks/)
+    expect(text({})).toMatch(/Win for Riverside Hawks|Riverside Hawks gets it done/)
     expect(text({})).toMatch(/Final: Riverside Hawks 72, Lakeview Lions 65/)
     expect(text({ teamScore: '50', opponentScore: '61' })).not.toMatch(/\bwins?\b/)
     const upcoming = text({ status: 'upcoming', teamScore: '', opponentScore: '' })
     expect(upcoming).not.toMatch(/\b(wins?|won|final|loss|lost)\b/i)
-    expect(upcoming).toMatch(/Starts at 7:00 PM/)
+    expect(upcoming).toMatch(/Game time: Saturday, 7:00 PM/)
     expect(text({ status: 'in-progress', teamScore: '30', opponentScore: '41' })).toMatch(/Score update: Riverside Hawks 30, Lakeview Lions 41/)
+  })
+
+  it('leave the date out unless the game is upcoming', () => {
+    const dateBits = /Nov(ember)? 14|Saturday|2026/
+    for (const status of ['final', 'in-progress'] as const) {
+      for (const cat of CATEGORY_IDS) {
+        for (let v = 0; v < 4; v++) {
+          for (const c of templateCaptions({ ...base, status }, cat, v)) expect(c.text, `${status} ${cat} ${c.tone}`).not.toMatch(dateBits)
+        }
+      }
+    }
+    // Upcoming: when it starts is useful, so it appears (in the professional and energetic captions only).
+    const up = templateCaptions({ ...base, status: 'upcoming', teamScore: '', opponentScore: '' }, 'game-action')
+    expect(up.filter((c) => /Saturday/.test(c.text)).map((c) => c.tone)).toEqual(['professional', 'energetic'])
+  })
+
+  it('give each tone its own shape', () => {
+    for (const cat of CATEGORY_IDS) {
+      const [pro, hype, short, story] = templateCaptions(base, cat, 1).map((c) => c.text.split('\n\n')[0])
+      expect(pro).toMatch(/Hawk Arena/) // only the professional and story captions name the venue
+      expect(hype).not.toMatch(/Hawk Arena/)
+      expect(short).not.toMatch(/Hawk Arena/)
+      expect(hype).toMatch(/!/)
+      expect(short.length).toBeLessThanOrEqual(100)
+      expect(story.length).toBeGreaterThan(pro.length - 20)
+      expect(new Set([pro, hype, short, story]).size).toBe(4)
+    }
   })
 
   it('give different wording for "new options"', () => {
@@ -98,6 +125,10 @@ describe('fact check', () => {
     expect(kinds('Tough loss tonight.')).toEqual(['result:loss']) // the entered score is a win
     expect(kinds('Hawks win their 5th straight')).toEqual(expect.arrayContaining(['number:5']))
     expect(kinds('Conference champions!')).toEqual(['result:champions'])
+    // A sentence ending in a known name doesn't run into the next sentence.
+    expect(kinds('Senior Night at Hawk Arena. Final: Riverside Hawks 72, Lakeview Lions 65.')).toEqual([])
+    expect(kinds('Senior Night at Hawk Arena. Jordan Smith was great.')).toEqual(['name:Jordan Smith'])
+    expect(kinds('Thanks to everyone at St. Mary’s Arena.', { ...base, venue: '' })).toEqual(['name:St. Mary’s Arena'])
     expect(kinds('Shoutout @someoneelse')).toEqual(['handle:@someoneelse'])
     expect(kinds('Final: 72-60')).toEqual(['number:60'])
   })
