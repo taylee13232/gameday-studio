@@ -160,7 +160,7 @@ Verified on 2026-12-12 against the official pricing page.
 - Estimated input at most 60K tokens per request (well under the 100K price step), and worst-case cost at most $0.05 per request.
 - Only one model (Haiku 5.5) can be used; others need a code change.
 - In the app: an estimate and confirmation before every run, a Stop button, and at most 200 photos per game.
-- Not yet: protection against other people calling a deployed server. An access code and rate limit come in Stage 7, before any deploy.
+- Protection against other people calling a deployed server: added in Stage 7 (access code and rate limits; see SECURITY.md).
 
 **Estimated cost (Claude Haiku 5.5, 1200 × 900 copies):**
 
@@ -280,3 +280,42 @@ These are limits for publishing through each platform's API, and the apps may di
 - Unit and app tests: classification math, the notice, no server calls, only copies are classified, Claude results kept, load failure, Stop.
 - Real Chrome with the real model (18 checks): download size, accuracy 33/41, about 270 ms per photo, the cached second run, no POST requests or uploads (page and worker network both watched), Stop, mobile layout, no console errors.
 - Found and fixed: the download total jumped around while small config files loaded, so progress now counts only the model file. Some tests clicked the button before it was enabled; they now wait for it.
+
+## Implementation notes (Stage 7: hardening)
+Full review and deployment checklist: [SECURITY.md](SECURITY.md).
+
+- **Access code:** a Cloudflare secret, `ACCESS_CODE`, at least 12 characters, sent by the browser in `x-access-code`.
+  - Without the code, the server answers in demo mode, even when an AI key is set. With a key but no valid code configured, AI is off for everyone.
+  - Health reports `aiAvailable`, so the app can offer "Enter access code". A refused saved code is forgotten automatically.
+- **Rate limits:** in-memory per Worker instance, approximate.
+  - 5 wrong codes per 10 minutes per address, then a lockout.
+  - 30 AI requests and 240 other requests per minute.
+- **Other server checks:** requests from other websites are refused. API responses send `nosniff`.
+- **Security headers:** `public/_headers` (CSP, frame, referrer and permissions policies).
+  - The on-device AI's runtime is now loaded directly (`env.useWasmCache = false`), because the library's cache used a `blob:` script the policy blocks.
+- **Photos:** the pixel size is read from the header and anything over 200 megapixels is refused before decoding.
+- **Error recovery:**
+  - An error boundary per page, plus one for the whole app.
+  - A warning when the browser blocks saving.
+  - A leave-page prompt while photos save or AI runs.
+  - Photos are stored as bytes when the browser can't store Blobs (Safari Private Browsing).
+- **Privacy:**
+  - Notices corrected so they describe what the app does ("isn't asked to identify anyone", which mode sends what).
+  - School media-policy reminder.
+  - "Delete all GameDay Studio data from this device".
+- **Accessibility:** faint text lightened to at least 4.5:1 contrast on every background; the danger button's text darkened.
+
+**Tested:**
+- Unit and app tests (148): access code, lockout, rate limits, cross-site refusal, constant-time comparison, limiter memory bound, header size parsing, the Blob-as-bytes fallback, delete-all, error boundary, storage warning, access-code UI.
+- Chrome:
+  - Stage 1–6 scripts plus Stage 4 with a mock AI server, the access code and a wrong code (26/26).
+  - On-device AI under the CSP (18/18).
+  - The pixel bomb is refused.
+  - The lockout works in the real Worker runtime.
+- axe-core (WCAG 2.2 AA) on every page, dialogs and mobile: 29/29, no issues.
+- WebKit and Firefox (Playwright): the whole workflow, ZIP export, reload, on-device AI and phone width, with no CSP violations or console errors (34 checks).
+- Found and fixed through this testing:
+  - Safari private mode couldn't save photos.
+  - The CSP blocked the on-device AI.
+  - Low-contrast text.
+  - A 5 px sideways scroll on the Dashboard in WebKit and Firefox.

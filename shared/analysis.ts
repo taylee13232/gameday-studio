@@ -79,7 +79,7 @@ export const ANALYZE_META_FIELD = 'meta'
 export const analyzeImageField = (id: string) => `image:${id}`
 
 /** Error codes the app reacts to. */
-export type AnalyzeErrorCode = 'mode-mismatch' | 'invalid' | 'too-large' | 'ai-auth' | 'ai-busy' | 'ai-rejected' | 'ai-error'
+export type AnalyzeErrorCode = 'mode-mismatch' | 'invalid' | 'too-large' | 'ai-auth' | 'ai-busy' | 'ai-rejected' | 'ai-error' | 'access-denied' | 'rate-limited' | 'forbidden'
 
 export const ANALYZE_MAX_PHOTOS = 200
 

@@ -52,12 +52,43 @@ function run<T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => IDBRequ
   )
 }
 
+// Safari's Private Browsing (and WebKit's private sessions) can't store Blobs
+// in IndexedDB, only plain bytes. When a Blob write fails, photos are stored as
+// bytes plus their type instead, and turned back into Blobs when read.
+interface StoredBlob {
+  __gdsBlob: 1
+  type: string
+  bytes: ArrayBuffer
+}
+let blobsAsBytes = false
+
+function isStoredBlob(v: unknown): v is StoredBlob {
+  return !!v && typeof v === 'object' && (v as StoredBlob).__gdsBlob === 1 && (v as StoredBlob).bytes instanceof ArrayBuffer
+}
+
+function fromStore<T>(v: unknown): T {
+  return (isStoredBlob(v) ? new Blob([v.bytes], { type: v.type }) : v) as T
+}
+
+async function blobsToBytes(entries: [string, unknown][]): Promise<[string, unknown][]> {
+  return Promise.all(
+    entries.map(async ([k, v]): Promise<[string, unknown]> =>
+      v instanceof Blob ? [k, { __gdsBlob: 1, type: v.type, bytes: await v.arrayBuffer() } satisfies StoredBlob] : [k, v],
+    ),
+  )
+}
+
+/** Tests only: behave as if this browser can't store Blobs. */
+export function storeBlobsAsBytesForTests(on: boolean): void {
+  blobsAsBytes = on
+}
+
 export function kvGet<T>(key: string): Promise<T | undefined> {
-  return run<T | undefined>('readonly', (s) => s.get(key) as IDBRequest<T | undefined>)
+  return run<unknown>('readonly', (s) => s.get(key)).then((v) => fromStore<T | undefined>(v))
 }
 
 export function kvSet(key: string, value: unknown): Promise<void> {
-  return run('readwrite', (s) => s.put(value, key)).then(() => undefined)
+  return kvWrite({ set: [[key, value]] })
 }
 
 export function kvDelete(key: string): Promise<void> {
@@ -73,7 +104,7 @@ export function kvGetMany<T>(keys: string[]): Promise<(T | undefined)[]> {
         const tx = db.transaction(STORE, 'readonly')
         const store = tx.objectStore(STORE)
         const requests = keys.map((k) => store.get(k) as IDBRequest<T | undefined>)
-        tx.oncomplete = () => resolve(requests.map((r) => r.result))
+        tx.oncomplete = () => resolve(requests.map((r) => fromStore<T | undefined>(r.result)))
         tx.onerror = () => reject(tx.error ?? new Error('On-device storage failed.'))
         tx.onabort = () => reject(tx.error ?? new Error('On-device storage was interrupted.'))
       }),
@@ -85,7 +116,21 @@ export function kvGetMany<T>(keys: string[]): Promise<(T | undefined)[]> {
  * photo is never saved half-way (e.g. image saved but not listed, or vice versa).
  * `deletePrefixes` removes every key that starts with the given prefix.
  */
-export function kvWrite(ops: { set?: [string, unknown][]; del?: string[]; deletePrefixes?: string[] }): Promise<void> {
+export async function kvWrite(ops: { set?: [string, unknown][]; del?: string[]; deletePrefixes?: string[] }): Promise<void> {
+  const sets = ops.set ?? []
+  const hasBlob = sets.some(([, v]) => v instanceof Blob)
+  if (hasBlob && blobsAsBytes) return writeOnce({ ...ops, set: await blobsToBytes(sets) })
+  try {
+    await writeOnce(ops)
+  } catch (err) {
+    if (!hasBlob || (err instanceof DOMException && err.name === 'QuotaExceededError')) throw err
+    // Possibly a browser that can't store Blobs: try once more as bytes.
+    await writeOnce({ ...ops, set: await blobsToBytes(sets) })
+    blobsAsBytes = true
+  }
+}
+
+function writeOnce(ops: { set?: [string, unknown][]; del?: string[]; deletePrefixes?: string[] }): Promise<void> {
   return openDb().then(
     (db) =>
       new Promise<void>((resolve, reject) => {
@@ -99,6 +144,25 @@ export function kvWrite(ops: { set?: [string, unknown][]; del?: string[]; delete
         tx.onabort = () => reject(tx.error ?? new Error('On-device storage was interrupted.'))
       }),
   )
+}
+
+/**
+ * Deletes everything GameDay Studio keeps in this browser: saved work, settings,
+ * the access code, cost history, and the downloaded on-device AI model.
+ */
+export async function deleteAllLocalData(): Promise<void> {
+  await run('readwrite', (s) => s.clear())
+  try {
+    if (typeof caches !== 'undefined') for (const k of await caches.keys()) await caches.delete(k)
+  } catch {
+    // Cache Storage can be unavailable (e.g. some private windows); nothing is stored there then.
+  }
+  try {
+    localStorage.clear()
+    sessionStorage.clear()
+  } catch {
+    // Blocked storage: nothing to clear.
+  }
 }
 
 /** How much storage this site is using on the device, if the browser reports it. */

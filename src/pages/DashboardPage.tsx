@@ -1,8 +1,10 @@
-import { ArrowRight, CalendarDays, Check, ClipboardList, HardDrive, Images, LayoutGrid, MapPin, MessageSquareText, Send, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ClipboardList, HardDrive, Images, LayoutGrid, MapPin, MessageSquareText, Send, Trash2, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { StartNewGameButton } from '../components/StartNewGameButton.tsx'
-import { Badge, ButtonLink, Card, CardHeader } from '../components/ui.tsx'
+import { Badge, Button, ButtonLink, Card, CardHeader, ConfirmDialog } from '../components/ui.tsx'
+import { deleteAllLocalData } from '../lib/storage/db.ts'
 import { cx } from '../components/styles.ts'
 import {
   formatGameDate,
@@ -64,7 +66,7 @@ function CurrentGameCard() {
 
   if (!hasAnyInput(game)) {
     return (
-      <Card className="relative overflow-hidden">
+      <Card className="relative overflow-hidden [contain:paint]">
         <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-volt/[0.07] blur-3xl" aria-hidden />
         <div className="relative flex flex-col items-start gap-4 p-6 sm:p-8">
           <span className="grid size-11 place-items-center rounded-xl border border-ink-600 bg-ink-800">
@@ -104,7 +106,7 @@ function CurrentGameCard() {
   const showScore = needsScore(game.status) && game.teamScore !== '' && game.opponentScore !== ''
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card className="relative overflow-hidden [contain:paint]">
       <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-volt/[0.06] blur-3xl" aria-hidden />
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -318,7 +320,44 @@ function SavingInfoCard() {
         </li>
         <li>If your device is low on storage, saving can fail. You’ll see a warning if it does.</li>
       </ul>
+      <DeleteAllData />
     </Card>
+  )
+}
+
+function DeleteAllData() {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <div className="border-t border-ink-700 px-5 py-4">
+      <Button size="sm" variant="ghost" className="-ml-3 !h-auto !whitespace-normal py-1.5 text-left text-bad" onClick={() => setOpen(true)}>
+        <Trash2 className="size-3.5" aria-hidden /> Delete all GameDay Studio data from this device
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-[13px] text-bad">
+          {error}
+        </p>
+      )}
+      <ConfirmDialog
+        open={open}
+        busy={busy}
+        title="Delete everything from this device?"
+        body="This deletes the game, photos, groups, captions and posts, plus AI settings: the access code, your agreement to share photos, the cost history, and the downloaded on-device AI model. Your original photo files elsewhere on your device aren’t affected. This can’t be undone."
+        confirmLabel="Delete everything"
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          setBusy(true)
+          deleteAllLocalData()
+            .then(() => window.location.assign('/'))
+            .catch((err: unknown) => {
+              setBusy(false)
+              setOpen(false)
+              setError(`Couldn’t delete everything: ${err instanceof Error ? err.message : 'unknown error'}. Close other GameDay Studio tabs and try again.`)
+            })
+        }}
+      />
+    </div>
   )
 }
 
@@ -334,12 +373,12 @@ export function DashboardPage() {
 
       <RestoredBanner />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-6">
           {loaded ? <CurrentGameCard /> : <div className="h-56 animate-pulse rounded-xl border border-ink-700 bg-ink-850" />}
           <WorkflowCard />
         </div>
-        <div>
+        <div className="min-w-0">
           <SavingInfoCard />
         </div>
       </div>

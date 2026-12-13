@@ -204,6 +204,7 @@ export function ConfirmDialog({
   confirmVariant = 'danger',
   confirmDisabled,
   wide,
+  focusCancel = true,
 }: {
   open: boolean
   title: string
@@ -215,6 +216,8 @@ export function ConfirmDialog({
   confirmVariant?: Variant
   confirmDisabled?: boolean
   wide?: boolean
+  /** Off when the body has its own field to focus. */
+  focusCancel?: boolean
 }) {
   const titleId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -222,7 +225,7 @@ export function ConfirmDialog({
   useEffect(() => {
     if (!open) return
     const previouslyFocused = document.activeElement as HTMLElement | null
-    cancelRef.current?.focus()
+    if (focusCancel) cancelRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel()
     }
@@ -231,7 +234,7 @@ export function ConfirmDialog({
       document.removeEventListener('keydown', onKey)
       previouslyFocused?.focus()
     }
-  }, [open, onCancel])
+  }, [open, onCancel, focusCancel])
 
   if (!open) return null
   return (

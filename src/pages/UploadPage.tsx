@@ -16,9 +16,9 @@ function PrivacyNotice() {
         <p className="font-medium text-ink-100">Your photos stay on this device.</p>
         <p className="mt-1">
           Adding photos here doesn’t send them anywhere. GameDay Studio makes a smaller copy of each photo on your device
-          and removes its hidden details, including GPS location. Later, when you choose to analyze photos with AI, only
-          those smaller copies will be sent to an AI provider, and you’ll be asked first. The app never identifies who is
-          in a photo.
+          and removes its hidden details, including GPS location. Demo mode and on-device AI never send photos anywhere.
+          Only if you choose Claude AI, and agree first, are those smaller copies sent to Anthropic. GameDay Studio sorts
+          photos by what is happening in them, not by who is in them, and it doesn’t try to identify anyone.
         </p>
       </div>
     </div>

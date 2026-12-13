@@ -51,8 +51,11 @@ export function ConsentDetails() {
         a usage-policy violation (kept up to 2 years) or must be kept by law. They aren’t used to train AI models by default.{' '}
         <A href={RETENTION_URL}>Data retention</A> · <A href={TRAINING_URL}>Model training</A>
       </li>
-      <li>The AI is told to describe what is happening in each photo, never who is in it. It doesn’t identify athletes.</li>
-      <li>Only send photos your organization has the right to share.</li>
+      <li>
+        The AI is instructed to describe what is happening in each photo, never who is in it, and the app removes jersey numbers from its
+        text. It isn’t asked to identify anyone.
+      </li>
+      <li>Only send photos your organization has the right to share, and follow your school’s media policy for student-athletes.</li>
     </ul>
   )
 }

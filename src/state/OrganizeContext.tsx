@@ -97,12 +97,12 @@ class RunError extends Error {
   }
 }
 
-async function postAnalyze(body: BodyInit, signal: AbortSignal, json: boolean): Promise<AnalyzeResponse> {
+async function postAnalyze(body: BodyInit, signal: AbortSignal, json: boolean, extraHeaders: Record<string, string>): Promise<AnalyzeResponse> {
   let res: Response
   try {
     res = await fetch('/api/analyze', {
       method: 'POST',
-      headers: json ? { 'content-type': 'application/json' } : undefined,
+      headers: { ...(json ? { 'content-type': 'application/json' } : {}), ...extraHeaders },
       body,
       signal,
     })
@@ -121,7 +121,7 @@ const newRunId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto 
 
 export function OrganizeProvider({ children }: { children: ReactNode }) {
   const { items, loaded: photosLoaded } = usePhotos()
-  const { status: aiStatus, batchSize, refreshStatus, recordUsage } = useAi()
+  const { status: aiStatus, batchSize, refreshStatus, recordUsage, apiHeaders, lock } = useAi()
   const [loaded, setLoaded] = useState(false)
   const [state, setState] = useState<StoredOrganize | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
@@ -289,7 +289,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
           for (let i = 0; i < targets.length; i += DEMO_CHUNK) {
             const chunk = targets.slice(i, i + DEMO_CHUNK)
             const body: AnalyzeRequest = { photos: chunk.map((m) => ({ id: m.id, width: m.width, height: m.height })) }
-            const data = await postAnalyze(JSON.stringify(body), controller.signal, true)
+            const data = await postAnalyze(JSON.stringify(body), controller.signal, true, apiHeaders())
             const wanted = new Set(chunk.map((m) => m.id))
             mergeResults(data.results.filter((r) => isAnalysis(r) && wanted.has(r.photoId)), data.mode)
             tick(chunk.length)
@@ -321,7 +321,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
                   const blob = blobs[i]
                   if (blob instanceof Blob) form.append(analyzeImageField(m.id), blob, `${m.id}.jpg`)
                 })
-                const data = await postAnalyze(form, controller.signal, false)
+                const data = await postAnalyze(form, controller.signal, false, apiHeaders())
                 if (data.usage) {
                   recordUsage({ at: new Date().toISOString(), runId, photos: sendable.length, ...data.usage })
                 }
@@ -353,7 +353,10 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
           )
         } else if (err instanceof RunError) {
           if (err.code === 'mode-mismatch') void refreshStatus()
-          setError(err.message)
+          if (err.code === 'access-denied') {
+            void lock()
+            setError('The access code on this device no longer works, so AI is off. Enter the new code to use AI again. Your photos and groups are unchanged.')
+          } else setError(err.message)
         } else {
           setError(err instanceof Error ? err.message : 'Something went wrong.')
         }
@@ -363,7 +366,7 @@ export function OrganizeProvider({ children }: { children: ReactNode }) {
         setProgress(null)
       }
     },
-    [targetsFor, aiStatus, batchSize, mergeResults, recordUsage, refreshStatus],
+    [targetsFor, aiStatus, batchSize, mergeResults, recordUsage, refreshStatus, apiHeaders, lock],
   )
 
   const cancelAnalyze = useCallback(() => abortRef.current?.abort(), [])

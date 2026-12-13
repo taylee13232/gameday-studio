@@ -100,10 +100,10 @@ export function GameSetupPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <form className="flex min-w-0 flex-col gap-6" noValidate onSubmit={(e) => e.preventDefault()} aria-label="Game information">
           <Section step={1} title="Matchup">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('sport')} label="Sport" required error={errorFor('sport')}>
                 <Select {...control('sport')} value={game.sport} onChange={(e) => set('sport')(e.target.value)}>
                   <option value="" disabled>
@@ -128,7 +128,7 @@ export function GameSetupPage() {
                 </Field>
               )}
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('team')} label="Your team" required hint={hints.team} error={errorFor('team')}>
                 <TextInput
                   {...control('team', hints.team)}
@@ -154,7 +154,7 @@ export function GameSetupPage() {
           </Section>
 
           <Section step={2} title="Date & venue">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('date')} label="Game date" required error={errorFor('date')}>
                 <TextInput {...control('date')} type="date" value={game.date} onChange={(e) => set('date')(e.target.value)} />
               </Field>
@@ -162,7 +162,7 @@ export function GameSetupPage() {
                 <TextInput {...control('time')} type="time" value={game.time} onChange={(e) => set('time')(e.target.value)} />
               </Field>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('venue')} label="Venue" error={errorFor('venue')}>
                 <TextInput
                   {...control('venue')}
@@ -282,7 +282,7 @@ export function GameSetupPage() {
                 </p>
               )}
             </fieldset>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field id={fieldId('teamHandle')} label="Team account" hint={hints.handle} error={errorFor('teamHandle')}>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-ink-500">@</span>
@@ -402,7 +402,7 @@ function CaptionFactsCard({ game }: { game: GameInfo }) {
         {rows.map((r) => (
           <div key={r.label} className="flex gap-3 py-2">
             <dt className="w-20 shrink-0 text-ink-500">{r.label}</dt>
-            <dd className={cx('min-w-0 break-words', r.value ? 'text-ink-100' : 'text-ink-600')}>
+            <dd className={cx('min-w-0 break-words', r.value ? 'text-ink-100' : 'text-ink-500 italic')}>
               {r.value ?? (r.label === 'Score' ? 'None, so no score will be mentioned' : 'Not provided')}
             </dd>
           </div>

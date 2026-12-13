@@ -1,7 +1,9 @@
 import { AlertTriangle, Check, CloudOff, Loader2 } from 'lucide-react'
 import { usePhotos } from '../../state/PhotosContext.tsx'
 import { useSession } from '../../state/SessionContext.tsx'
+import { useAi } from '../../state/AiContext.tsx'
 import type { AiStatus } from '../../state/AiContext.tsx'
+import { AccessCodeControl } from '../ai/AccessCode.tsx'
 import { cx } from '../styles.ts'
 
 function formatSavedTime(iso?: string): string {
@@ -77,6 +79,7 @@ export function SaveIndicator({ compact = false }: { compact?: boolean }) {
 }
 
 export function AiModeBadge({ status }: { status: AiStatus }) {
+  const { aiAvailable } = useAi()
   const map: Record<AiStatus, { dot: string; label: string; detail: string }> = {
     checking: { dot: 'bg-ink-500', label: 'Checking AI…', detail: 'Contacting the server.' },
     demo: {
@@ -91,7 +94,10 @@ export function AiModeBadge({ status }: { status: AiStatus }) {
     },
     offline: { dot: 'bg-bad', label: 'Server unreachable', detail: 'The app server could not be reached.' },
   }
-  const s = map[status]
+  const s =
+    status === 'demo' && aiAvailable
+      ? { ...map.demo, detail: 'Paid AI is set up on this server but locked on this device. Nothing is sent to an AI provider.' }
+      : map[status]
   return (
     <div className="rounded-lg border border-ink-700 bg-ink-850 px-3 py-2.5">
       <p className="flex items-center gap-2 text-[12px] font-medium text-ink-300">
@@ -99,6 +105,7 @@ export function AiModeBadge({ status }: { status: AiStatus }) {
         {s.label}
       </p>
       <p className="mt-1 text-[11px] leading-snug text-ink-500">{s.detail}</p>
+      <AccessCodeControl />
     </div>
   )
 }

@@ -5,3 +5,8 @@
 # With it, "Organize with AI" sends resized photo copies to Claude Haiku 5.5
 # after the user agrees, and each run costs money (see docs/PLAN.md).
 # ANTHROPIC_API_KEY=your-key-here
+#
+# ACCESS_CODE unlocks the paid AI in the browser ("Enter access code" in the
+# sidebar). At least 12 characters; share it only with your team. Without it,
+# AI stays off even when the key is set.
+# ACCESS_CODE=choose-a-long-random-code

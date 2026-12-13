@@ -1,0 +1,13 @@
+# Security headers for every page and file (Cloudflare static assets).
+# - Scripts only from this site. 'wasm-unsafe-eval' lets the on-device AI run WebAssembly;
+#   it does not allow JavaScript eval.
+# - Network: this site, plus Hugging Face for the on-device model download.
+# - Images: this site and photos made in the browser (blob:).
+# - No framing by other sites, no plugins, no referrer sent to other sites.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin

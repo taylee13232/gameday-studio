@@ -6,7 +6,10 @@ export type AiMode = 'live' | 'demo'
 export interface HealthResponse {
   ok: true
   service: 'gameday-studio'
+  /** demo unless this request carried the right access code (and AI is set up). */
   aiMode: AiMode
+  /** The server has paid AI set up behind an access code. */
+  aiAvailable: boolean
   /** The model that analyzes photos (in demo mode: the one that would be used). */
   analysisModel: string
   /** Photos per analysis request. */

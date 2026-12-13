@@ -1,7 +1,9 @@
 // App frame: sidebar on desktop, top bar + slide-out menu on mobile.
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { ErrorBoundary } from '../ErrorBoundary.tsx'
+import { LeaveGuard, StorageWarning } from './Safety.tsx'
 import { useSession } from '../../state/SessionContext.tsx'
 import { useAi } from '../../state/AiContext.tsx'
 import { formatGameDate } from '../../lib/gameInfo.ts'
@@ -112,6 +114,7 @@ function CurrentGameChip() {
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
 
   // Close the mobile menu with Escape (links close it on click); lock page scroll while open.
   useEffect(() => {
@@ -185,7 +188,11 @@ export function AppLayout() {
         </header>
 
         <main id="main" className="w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <Outlet />
+          <StorageWarning />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+          <LeaveGuard />
         </main>
       </div>
     </div>

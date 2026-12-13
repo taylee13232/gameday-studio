@@ -11,8 +11,8 @@
   --color-ink-750: #21262c; /* hover */
   --color-ink-700: #2b3038; /* borders */
   --color-ink-600: #3a414b; /* strong borders */
-  --color-ink-500: #5f6773; /* placeholder */
-  --color-ink-400: #8c94a0; /* muted text */
+  --color-ink-500: #868e9a; /* faint text (at least 4.5:1 on every background) */
+  --color-ink-400: #9ba3ae; /* muted text */
   --color-ink-300: #b5bbc4; /* secondary text */
   --color-ink-100: #eef0f3; /* primary text */
 

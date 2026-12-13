@@ -16,6 +16,11 @@ export type AiStatus = 'checking' | 'demo' | 'live' | 'offline'
 export const CONSENT_VERSION = 2
 const CONSENT_KEY = 'ai:consent:v1'
 const USAGE_KEY = 'ai:usage:v1'
+/** The shared access code that unlocks paid AI on this device. */
+export const ACCESS_KEY = 'ai:access:v1'
+const ACCESS_HEADER = 'x-access-code'
+
+export type UnlockResult = 'ok' | 'wrong' | 'limited' | 'unavailable' | 'offline'
 const MAX_USAGE_ENTRIES = 1000
 
 export interface Consent {
@@ -38,6 +43,15 @@ export interface UsageEntry {
 
 interface AiValue {
   status: AiStatus
+  /** The server has paid AI behind an access code (whether or not this device has it). */
+  aiAvailable: boolean
+  /** This device has a saved access code. */
+  hasAccessCode: boolean
+  unlock: (code: string) => Promise<UnlockResult>
+  /** Forgets the saved code: this device goes back to demo mode. */
+  lock: () => Promise<void>
+  /** Headers for /api requests (the access code, when saved). */
+  apiHeaders: () => Record<string, string>
   model: ModelId
   batchSize: number
   refreshStatus: () => Promise<AiStatus>
@@ -53,17 +67,24 @@ const AiContext = createContext<AiValue | null>(null)
 
 interface Health {
   status: AiStatus
+  aiAvailable?: boolean
   model?: ModelId
   batchSize?: number
+  /** The server refused the access code (wrong, or changed). */
+  denied?: boolean
+  limited?: boolean
 }
 
-async function loadHealth(): Promise<Health> {
+async function loadHealth(code: string | null): Promise<Health> {
   try {
-    const res = await fetch('/api/health')
+    const res = await fetch('/api/health', { headers: code ? { [ACCESS_HEADER]: code } : undefined })
+    if (res.status === 401) return { status: 'demo', aiAvailable: true, denied: true }
+    if (res.status === 429) return { status: 'demo', limited: true }
     if (!res.ok) throw new Error(String(res.status))
     const body = (await res.json()) as HealthResponse
     return {
       status: body.aiMode === 'live' ? 'live' : 'demo',
+      aiAvailable: body.aiAvailable === true,
       model: isModelId(body.analysisModel) ? body.analysisModel : undefined,
       batchSize:
         Number.isInteger(body.analysisBatchSize) && body.analysisBatchSize > 0 ? Math.min(body.analysisBatchSize, ANALYSIS_BATCH_SIZE) : undefined,
@@ -77,6 +98,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AiStatus>('checking')
   const [model, setModel] = useState<ModelId>(DEFAULT_ANALYSIS_MODEL)
   const [batchSize, setBatchSize] = useState(ANALYSIS_BATCH_SIZE)
+  const [aiAvailable, setAiAvailable] = useState(false)
+  const [hasAccessCode, setHasAccessCode] = useState(false)
+  const codeRef = useRef<string | null>(null)
+  const codeLoaded = useRef<Promise<void> | null>(null)
   const [consent, setConsent] = useState<Consent | null>(null)
   const [usage, setUsage] = useState<UsageEntry[]>([])
   const usageRef = useRef<UsageEntry[]>([])
@@ -85,19 +110,72 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const applyHealth = useCallback((h: Health) => {
     setStatus(h.status)
+    if (h.aiAvailable !== undefined) setAiAvailable(h.aiAvailable)
     if (h.model) setModel(h.model)
     if (h.batchSize) setBatchSize(h.batchSize)
   }, [])
 
+  const setCode = useCallback((code: string | null) => {
+    codeRef.current = code
+    setHasAccessCode(!!code)
+  }, [])
+
+  const loadCode = useCallback(() => {
+    codeLoaded.current ??= kvGet<string>(ACCESS_KEY)
+      .then((c) => setCode(typeof c === 'string' && c ? c : null))
+      .catch(() => undefined)
+    return codeLoaded.current
+  }, [setCode])
+
+  /** Health with the saved code; a refused code is forgotten and the check repeated without it. */
+  const checkHealth = useCallback(async (): Promise<Health> => {
+    await loadCode()
+    let h = await loadHealth(codeRef.current)
+    if (h.denied) {
+      setCode(null)
+      await kvDelete(ACCESS_KEY).catch(() => undefined)
+      h = await loadHealth(null)
+    }
+    return h
+  }, [loadCode, setCode])
+
   const refreshStatus = useCallback(async (): Promise<AiStatus> => {
-    const h = await loadHealth()
+    const h = await checkHealth()
     applyHealth(h)
     return h.status
-  }, [applyHealth])
+  }, [applyHealth, checkHealth])
+
+  const unlock = useCallback(
+    async (code: string): Promise<UnlockResult> => {
+      const c = code.trim()
+      if (!c) return 'wrong'
+      const h = await loadHealth(c)
+      if (h.denied) return 'wrong'
+      if (h.limited) return 'limited'
+      if (h.status === 'offline') return 'offline'
+      if (h.status !== 'live') {
+        applyHealth(h)
+        return 'unavailable'
+      }
+      setCode(c)
+      await kvSet(ACCESS_KEY, c).catch(() => undefined)
+      applyHealth(h)
+      return 'ok'
+    },
+    [applyHealth, setCode],
+  )
+
+  const lock = useCallback(async () => {
+    setCode(null)
+    await kvDelete(ACCESS_KEY).catch(() => undefined)
+    applyHealth(await loadHealth(null))
+  }, [applyHealth, setCode])
+
+  const apiHeaders = useCallback((): Record<string, string> => (codeRef.current ? { [ACCESS_HEADER]: codeRef.current } : {}), [])
 
   useEffect(() => {
     let stop = false
-    void loadHealth().then((h) => {
+    void checkHealth().then((h) => {
       if (!stop) applyHealth(h)
     })
     kvGet<Consent>(CONSENT_KEY)
@@ -123,7 +201,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     return () => {
       stop = true
     }
-  }, [applyHealth])
+  }, [applyHealth, checkHealth])
 
   const giveConsent = useCallback(() => {
     const c: Consent = { version: CONSENT_VERSION, acceptedAt: new Date().toISOString() }
@@ -154,8 +232,24 @@ export function AiProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AiValue>(
-    () => ({ status, model, batchSize, refreshStatus, consent, giveConsent, withdrawConsent, usage, recordUsage, resetUsage }),
-    [status, model, batchSize, refreshStatus, consent, giveConsent, withdrawConsent, usage, recordUsage, resetUsage],
+    () => ({
+      status,
+      aiAvailable,
+      hasAccessCode,
+      unlock,
+      lock,
+      apiHeaders,
+      model,
+      batchSize,
+      refreshStatus,
+      consent,
+      giveConsent,
+      withdrawConsent,
+      usage,
+      recordUsage,
+      resetUsage,
+    }),
+    [status, aiAvailable, hasAccessCode, unlock, lock, apiHeaders, model, batchSize, refreshStatus, consent, giveConsent, withdrawConsent, usage, recordUsage, resetUsage],
   )
   return <AiContext.Provider value={value}>{children}</AiContext.Provider>
 }

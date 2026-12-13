@@ -16,6 +16,9 @@ export default defineConfig({
       // The Claude API key. Set its value in .dev.vars locally or as an encrypted
       // Cloudflare secret; never here. Without it, the app runs in demo mode.
       ANTHROPIC_API_KEY: bindings.secret(),
+      // The shared code that unlocks paid AI (at least 12 characters). Set it like the key,
+      // never here. With a key but no code, AI stays off for everyone.
+      ACCESS_CODE: bindings.secret(),
       // Change to 'demo' to turn AI off even when a key is set (an off switch for spending).
       AI_MODE: bindings.text('auto'),
     },

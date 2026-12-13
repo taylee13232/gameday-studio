@@ -7,6 +7,8 @@
 // serial numbers and timestamps. The original file itself is kept unchanged,
 // on this device only.
 
+import { readHeaderSize, tooManyPixels } from './imageSize.ts'
+
 export const ANALYSIS_MAX_EDGE = 1200
 export const PREVIEW_MAX_EDGE = 640
 const ANALYSIS_QUALITY = 0.85
@@ -85,7 +87,15 @@ function toJpeg(c: AnyCanvas, quality: number): Promise<Blob> {
   )
 }
 
+export class ImageTooLargeError extends Error {
+  constructor() {
+    super('This image is too large in pixels to open safely (over 200 megapixels). Export a smaller copy and try again.')
+    this.name = 'ImageTooLargeError'
+  }
+}
+
 export async function processImage(file: Blob): Promise<ProcessedImage> {
+  if (tooManyPixels(await readHeaderSize(file).catch(() => null))) throw new ImageTooLargeError()
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })

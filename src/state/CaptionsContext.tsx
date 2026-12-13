@@ -107,15 +107,19 @@ function sanitize(raw: unknown): StoredCaptions | null {
   return { schemaVersion: 1, groups }
 }
 
-async function postCaptions(body: CaptionsRequest): Promise<CaptionsResponse> {
+class AccessDenied extends Error {}
+
+async function postCaptions(body: CaptionsRequest, extraHeaders: Record<string, string>): Promise<CaptionsResponse> {
   let res: Response
   try {
-    res = await fetch('/api/captions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    res = await fetch('/api/captions', { method: 'POST', headers: { 'content-type': 'application/json', ...extraHeaders }, body: JSON.stringify(body) })
   } catch {
     throw new Error('Couldn’t reach the server. Check your connection and try again.')
   }
   if (!res.ok) {
-    const j = (await res.json().catch(() => ({}))) as { error?: string }
+    const j = (await res.json().catch(() => ({}))) as { error?: string; code?: string }
+    if (j.code === 'access-denied')
+      throw new AccessDenied('The access code on this device no longer works, so AI is off. Enter the new code, or try again to use the templates.')
     throw new Error(j.error ?? `The server responded ${res.status}.`)
   }
   const data = (await res.json()) as CaptionsResponse
@@ -126,7 +130,7 @@ async function postCaptions(body: CaptionsRequest): Promise<CaptionsResponse> {
 export function CaptionsProvider({ children }: { children: ReactNode }) {
   const { game } = useSession()
   const { groups: photoGroupsAll, analyses, loaded: organizeLoaded } = useOrganize()
-  const { status: aiStatus, recordUsage } = useAi()
+  const { status: aiStatus, recordUsage, apiHeaders, lock } = useAi()
   const [loaded, setLoaded] = useState(false)
   const [state, setState] = useState<StoredCaptions>({ schemaVersion: 1, groups: {} })
   const [writing, setWriting] = useState<Partial<Record<CategoryId, boolean>>>({})
@@ -244,7 +248,7 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
           facts,
           group: { groupId, photoCount: group.photoIds.length, descriptions },
           variant,
-        })
+        }, apiHeaders())
         if (data.usage) {
           recordUsage({ at: new Date().toISOString(), runId: newId(), photos: 0, kind: 'captions', ...data.usage })
         }
@@ -277,13 +281,14 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
           },
         })
       } catch (err) {
+        if (err instanceof AccessDenied) void lock()
         setErrors((e) => ({ ...e, [groupId]: err instanceof Error ? err.message : 'Couldn’t write captions.' }))
       } finally {
         inFlight.current.delete(groupId)
         setWriting((w) => ({ ...w, [groupId]: false }))
       }
     },
-    [photoGroups, setupComplete, aiStatus, analyses, facts, currentFactsKey, recordUsage, commit],
+    [photoGroups, setupComplete, aiStatus, analyses, facts, currentFactsKey, recordUsage, commit, apiHeaders, lock],
   )
 
   const writeMissing = useCallback(async () => {

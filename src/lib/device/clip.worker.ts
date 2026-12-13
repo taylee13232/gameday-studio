@@ -14,6 +14,10 @@ import type { FromWorker, ToWorker } from './protocol.ts'
 
 env.allowLocalModels = false
 env.useBrowserCache = true
+// Load the WebAssembly runtime straight from this app (the browser caches it as
+// usual). The library's own cache would load it from a blob: URL, which the
+// site's Content-Security-Policy blocks on purpose.
+env.useWasmCache = false
 if (env.backends.onnx.wasm) {
   env.backends.onnx.wasm.wasmPaths = { mjs: new URL(ortMjs, self.location.href).href, wasm: new URL(ortWasm, self.location.href).href }
   // Multithreading needs cross-origin isolation, which this app doesn't enable.
