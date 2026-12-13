@@ -304,7 +304,7 @@ export function WorkspacePage() {
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow">Workspace</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Final posts</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Final posts</h1>
         <p className="mt-1.5 text-sm text-ink-400">
           {posts.length > 0
             ? `${ready.length} of ${posts.length} posts ready to export${posted ? ` · ${posted} posted` : ''}`

@@ -35,7 +35,7 @@ function RestoredBanner() {
   if (!restored) return null
   const when = formatRestoredTime(restored.savedAt)
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-volt/25 bg-volt/[0.06] p-4 sm:flex-row sm:items-center">
+    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-sky-deep/25 bg-sky/30 p-4 sm:flex-row sm:items-center">
       <div className="flex-1">
         <p className="text-sm font-semibold">Welcome back. Resume your last session?</p>
         <p className="mt-0.5 text-[13px] text-ink-400">
@@ -67,7 +67,7 @@ function CurrentGameCard() {
   if (!hasAnyInput(game)) {
     return (
       <Card className="relative overflow-hidden [contain:paint]">
-        <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-volt/[0.07] blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-sky/60 blur-3xl" aria-hidden />
         <div className="relative flex flex-col items-start gap-4 p-6 sm:p-8">
           <span className="grid size-11 place-items-center rounded-xl border border-ink-600 bg-ink-800">
             <ClipboardList className="size-5 text-volt" aria-hidden />
@@ -107,7 +107,7 @@ function CurrentGameCard() {
 
   return (
     <Card className="relative overflow-hidden [contain:paint]">
-      <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-volt/[0.06] blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-sky/50 blur-3xl" aria-hidden />
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <p className="eyebrow">Current game</p>
@@ -367,7 +367,7 @@ export function DashboardPage() {
     <div>
       <div className="mb-6">
         <p className="eyebrow">Dashboard</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Game day, organized.</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Game day, organized.</h1>
         <p className="mt-1.5 text-sm text-ink-400">Set up the game, then turn the day’s photos into ready-to-post content.</p>
       </div>
 

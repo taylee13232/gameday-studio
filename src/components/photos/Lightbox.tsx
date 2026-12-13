@@ -72,7 +72,7 @@ export function Lightbox({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex flex-col bg-black/95">
-      <div className="flex items-center gap-3 border-b border-ink-800 px-4 py-3">
+      <div className="flex items-center gap-3 border-b border-ink-700 bg-ink-900 px-4 py-3 text-ink-100">
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="truncate text-sm font-medium">
             {photo.name}
@@ -103,9 +103,9 @@ export function Lightbox({
         {src ? (
           <img src={src} alt={photo.name} className="max-h-full max-w-full object-contain" />
         ) : isFailed ? (
-          <p className="text-sm text-ink-400">This photo’s original couldn’t be loaded.</p>
+          <p className="text-sm text-white/85">This photo’s original couldn’t be loaded.</p>
         ) : (
-          <Loader2 className="size-6 animate-spin text-ink-400" aria-label="Loading photo" />
+          <Loader2 className="size-6 animate-spin text-white/85" aria-label="Loading photo" />
         )}
 
         {index > 0 && (
@@ -113,7 +113,7 @@ export function Lightbox({
             type="button"
             onClick={() => onIndex(index - 1)}
             aria-label="Previous photo"
-            className="absolute top-1/2 left-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-ink-900/80 text-ink-100 hover:bg-ink-800 sm:left-4"
+            className="absolute top-1/2 left-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink-100 shadow hover:bg-white sm:left-4"
           >
             <ChevronLeft className="size-5" aria-hidden />
           </button>
@@ -123,7 +123,7 @@ export function Lightbox({
             type="button"
             onClick={() => onIndex(index + 1)}
             aria-label="Next photo"
-            className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-ink-900/80 text-ink-100 hover:bg-ink-800 sm:right-4"
+            className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink-100 shadow hover:bg-white sm:right-4"
           >
             <ChevronRight className="size-5" aria-hidden />
           </button>

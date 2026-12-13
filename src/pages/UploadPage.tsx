@@ -53,7 +53,7 @@ export function UploadPage() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow">Upload</p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Game photos</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Game photos</h1>
           <p className="mt-1.5 text-sm text-ink-400" aria-live="polite">
             {loaded
               ? readyCount === 0

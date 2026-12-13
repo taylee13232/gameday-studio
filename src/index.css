@@ -1,26 +1,33 @@
 @import 'tailwindcss';
 
-/* GameDay Studio design tokens.
-   Charcoal and black surfaces, white text, a single "volt" athletic accent used
-   sparingly for primary actions and live indicators. */
+/* GameDay Studio design tokens: a light, collegiate sports-media look.
+   Soft white pages, white cards so photos stand out, deep maroon for the brand
+   and primary actions, baby blue for selected states and supporting details.
+   Token names are kept from the first theme ("ink" = neutrals, "volt" = brand
+   accent) so components didn't need renaming. Every text color here has at
+   least 4.5:1 contrast on the surfaces it's used on. */
 @theme {
-  --color-ink-950: #08090b; /* app background */
-  --color-ink-900: #0f1114; /* sidebar, header */
-  --color-ink-850: #14171b; /* cards */
-  --color-ink-800: #1a1e23; /* inputs, raised areas */
-  --color-ink-750: #21262c; /* hover */
-  --color-ink-700: #2b3038; /* borders */
-  --color-ink-600: #3a414b; /* strong borders */
-  --color-ink-500: #868e9a; /* faint text (at least 4.5:1 on every background) */
-  --color-ink-400: #9ba3ae; /* muted text */
-  --color-ink-300: #b5bbc4; /* secondary text */
-  --color-ink-100: #eef0f3; /* primary text */
+  --color-ink-950: #f7f8fa; /* page background (soft white); also light text on maroon */
+  --color-ink-900: #ffffff; /* sidebar, header */
+  --color-ink-850: #ffffff; /* cards */
+  --color-ink-800: #f1f3f6; /* raised areas, photo tiles */
+  --color-ink-750: #e8eaf0; /* hover */
+  --color-ink-700: #e8eaf0; /* borders, dividers (cool light gray) */
+  --color-ink-600: #cdd2da; /* stronger borders */
+  --color-ink-500: #5e6575; /* faint text */
+  --color-ink-400: #4f5666; /* muted text */
+  --color-ink-300: #3a4150; /* secondary text */
+  --color-ink-100: #1c2130; /* primary text (dark charcoal) */
 
-  --color-volt: #d7f34a; /* accent */
-  --color-volt-dim: #b9d43a;
-  --color-ok: #3fcf8e;
-  --color-warn: #f2b84b;
-  --color-bad: #f2585d;
+  --color-field: #8d95a3; /* form-field outlines (3:1 on white) */
+
+  --color-volt: #702b43; /* brand: deep maroon */
+  --color-volt-dim: #5c2236; /* maroon, hover */
+  --color-sky: #b9ddf2; /* baby blue: selected states, supporting accents */
+  --color-sky-deep: #245e84; /* blue for text, icons and outlines on light surfaces */
+  --color-ok: #17784a;
+  --color-warn: #875400;
+  --color-bad: #b42318;
 
   /* System fonts only: no font files are downloaded from third parties. */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -30,7 +37,7 @@
 /* Base styles live in the base layer so component classes can override them. */
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -56,7 +63,7 @@
 
 /* Chevron for custom-styled <select> elements. */
 @utility select-chevron {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c94a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e6575' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {

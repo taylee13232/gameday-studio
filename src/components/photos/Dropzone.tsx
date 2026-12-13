@@ -43,7 +43,7 @@ export function Dropzone({ onFiles, compact, disabled }: { onFiles: (files: File
       data-testid="dropzone"
       className={cx(
         'relative rounded-xl border-2 border-dashed transition-colors',
-        over ? 'border-volt bg-volt/[0.06]' : 'border-ink-600 bg-ink-850 hover:border-ink-500',
+        over ? 'border-sky-deep bg-sky/25' : 'border-ink-600 bg-ink-850 hover:border-volt/50',
         disabled && 'opacity-60',
       )}
     >
@@ -91,7 +91,7 @@ export function Dropzone({ onFiles, compact, disabled }: { onFiles: (files: File
         </div>
       )}
       {over && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-ink-950/70 text-sm font-semibold text-volt">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-sky/40 text-sm font-semibold text-sky-deep">
           Drop to add photos
         </div>
       )}

@@ -14,13 +14,13 @@ import { AiModeBadge, SaveIndicator } from './StatusIndicators.tsx'
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5 rounded-md">
-      <span className="grid size-8 place-items-center rounded-lg bg-volt text-ink-950" aria-hidden>
+      <span className="grid size-8 place-items-center rounded-lg bg-volt text-white shadow-sm" aria-hidden>
         <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
           <path d="M4 17 9 7l4 7 3-5 4 8" />
         </svg>
       </span>
       <span className="leading-none">
-        <span className="block font-display text-[15px] font-bold tracking-tight">GameDay</span>
+        <span className="block font-display text-[15px] font-bold tracking-tight text-volt">GameDay</span>
         <span className="eyebrow block !text-[9px] !tracking-[0.22em]">Studio</span>
       </span>
     </Link>
@@ -59,7 +59,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                 className={({ isActive }) =>
                   cx(
                     'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                    isActive ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-ink-850 hover:text-ink-100',
+                    isActive ? 'bg-volt/[0.08] text-volt' : 'text-ink-300 hover:bg-ink-800 hover:text-ink-100',
                   )
                 }
               >
@@ -133,7 +133,7 @@ export function AppLayout() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-volt px-3 py-2 text-sm font-medium text-ink-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-md bg-volt px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
@@ -148,7 +148,7 @@ export function AppLayout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink-100/45 backdrop-blur-sm"
             aria-label="Close menu"
             onClick={() => setMenuOpen(false)}
           />
@@ -167,7 +167,8 @@ export function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-ink-700 bg-ink-900/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-volt via-volt to-sky" aria-hidden />
           <button
             type="button"
             className="-ml-1.5 grid size-9 place-items-center rounded-lg text-ink-300 hover:bg-ink-800 lg:hidden"

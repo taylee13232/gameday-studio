@@ -11,10 +11,10 @@ export type Size = 'sm' | 'md'
 const buttonBase =
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap'
 const buttonVariants: Record<Variant, string> = {
-  primary: 'bg-volt text-ink-950 hover:bg-volt-dim',
-  secondary: 'border border-ink-600 bg-ink-800 text-ink-100 hover:bg-ink-750',
+  primary: 'bg-volt text-white shadow-sm hover:bg-volt-dim',
+  secondary: 'border border-ink-600 bg-white text-ink-100 shadow-sm hover:border-volt/40 hover:bg-ink-800',
   ghost: 'text-ink-300 hover:bg-ink-800 hover:text-ink-100',
-  danger: 'bg-bad text-ink-950 hover:bg-bad/85',
+  danger: 'bg-bad text-white hover:bg-bad/90',
 }
 const buttonSizes: Record<Size, string> = {
   sm: 'h-8 px-3 text-[13px]',

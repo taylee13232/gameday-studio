@@ -6,7 +6,7 @@ BMIS 235 final project. Approved 2026-12-12.
 GameDay Studio helps athletic communications staff turn game-day photos into social media posts quickly. Users upload photos, AI groups them, AI writes caption options, and users assemble posts.
 
 ## Stack
-- Frontend: React, TypeScript, Vite, Tailwind CSS (dark theme), dnd-kit for drag and drop
+- Frontend: React, TypeScript, Vite, Tailwind CSS (light collegiate theme: maroon #702B43, baby blue #B9DDF2, soft white #F7F8FA, cool gray #E8EAF0), dnd-kit for drag and drop
 - Server: Cloudflare Worker (`/api/*`), deployed with static assets
 - AI: Claude API through `@anthropic-ai/sdk`, called only from the Worker. The key is never in frontend code.
 - No database. Work is saved in the browser (IndexedDB) on the user's device.

@@ -90,7 +90,7 @@ export function GameSetupPage() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow">Game Setup</p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Game information</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Game information</h1>
           <p className="mt-1.5 max-w-xl text-sm text-ink-400">
             Enter verified details about the game. Changes save automatically to this device.
           </p>
@@ -250,7 +250,7 @@ export function GameSetupPage() {
                       className={cx(
                         'relative flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3.5 py-3 transition-colors',
                         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-volt',
-                        selected ? 'border-volt/60 bg-volt/[0.07]' : 'border-ink-700 bg-ink-800 hover:border-ink-600',
+                        selected ? 'border-sky-deep/60 bg-sky/40' : 'border-ink-700 bg-white hover:border-ink-600',
                       )}
                     >
                       <input

@@ -43,10 +43,10 @@ function DemoBanner() {
 
 function DeviceBanner({ count }: { count: number }) {
   return (
-    <div role="note" className="flex gap-3 rounded-xl border border-volt/30 bg-volt/[0.05] p-4">
-      <Cpu className="mt-0.5 size-5 shrink-0 text-volt" aria-hidden />
+    <div role="note" className="flex gap-3 rounded-xl border border-sky-deep/30 bg-sky/30 p-4">
+      <Cpu className="mt-0.5 size-5 shrink-0 text-sky-deep" aria-hidden />
       <div className="text-[13px] leading-relaxed">
-        <p className="font-semibold tracking-wide text-volt">ON-DEVICE AI (experimental)</p>
+        <p className="font-semibold tracking-wide text-sky-deep">ON-DEVICE AI (experimental)</p>
         <p className="mt-1 text-ink-300">
           {count === 1 ? '1 photo was' : `${count} photos were`} sorted by a small AI model running in this browser. The photos weren’t
           uploaded. It’s right most of the time but not always, so check each group and move any photo that doesn’t fit.
@@ -121,7 +121,7 @@ function PhotoCard({ meta, previewUrl, analysis, moved, selected, onToggle, onOp
       <div
         className={cx(
           'relative aspect-[4/3] cursor-grab overflow-hidden rounded-lg border bg-ink-800 active:cursor-grabbing',
-          selected ? 'border-volt ring-2 ring-volt/40' : 'border-ink-700',
+          selected ? 'border-sky-deep ring-2 ring-sky' : 'border-ink-700',
         )}
         {...listeners}
       >
@@ -129,7 +129,7 @@ function PhotoCard({ meta, previewUrl, analysis, moved, selected, onToggle, onOp
         <label
           className={cx(
             'absolute top-1.5 left-1.5 grid size-7 cursor-pointer place-items-center rounded-md border backdrop-blur-sm transition-opacity',
-            selected ? 'border-volt bg-volt text-ink-950' : 'border-ink-500 bg-ink-950/70 text-transparent',
+            selected ? 'border-sky-deep bg-sky-deep text-white' : 'border-ink-500 bg-white/85 text-transparent',
             'sm:opacity-0 sm:group-hover:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100',
             selected && 'sm:opacity-100',
           )}
@@ -150,7 +150,7 @@ function PhotoCard({ meta, previewUrl, analysis, moved, selected, onToggle, onOp
           View
         </button>
         {moved && (
-          <span className="absolute top-1.5 right-1.5 rounded bg-ink-950/80 px-1.5 py-0.5 text-[10px] font-medium text-volt backdrop-blur-sm">
+          <span className="absolute top-1.5 right-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-volt backdrop-blur-sm">
             Moved
           </span>
         )}
@@ -180,7 +180,7 @@ function GroupSection({
       data-group-id={group.id}
       className={cx(
         'rounded-xl border bg-ink-850 transition-colors',
-        isOver ? 'border-volt bg-volt/[0.05]' : dragging ? 'border-ink-600 border-dashed' : 'border-ink-700',
+        isOver ? 'border-sky-deep bg-sky/25' : dragging ? 'border-ink-600 border-dashed' : 'border-ink-700',
       )}
     >
       <header className="flex items-center gap-3 px-4 pt-4 pb-3 sm:px-5">
@@ -192,7 +192,7 @@ function GroupSection({
       </header>
       <div className="px-4 pb-4 sm:px-5">
         {empty ? (
-          <p className={cx('rounded-lg border border-dashed px-4 py-5 text-center text-[12px]', dragging ? 'border-volt/40 text-ink-300' : 'border-ink-700 text-ink-500')}>
+          <p className={cx('rounded-lg border border-dashed px-4 py-5 text-center text-[12px]', dragging ? 'border-sky-deep/50 text-ink-300' : 'border-ink-700 text-ink-500')}>
             {dragging ? 'Drop here' : 'No photos in this group'}
           </p>
         ) : (
@@ -289,7 +289,7 @@ export function OrganizePage() {
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow">Organize</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Photo groups</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Photo groups</h1>
         <p className="mt-1.5 text-sm text-ink-400">
           {organizedCount > 0
             ? `${organizedCount} photos in ${groups.filter((g) => g.photoIds.length).length} groups${movedCount ? ` · ${movedCount} moved by you` : ''}`
@@ -458,10 +458,10 @@ export function OrganizePage() {
               </div>
               <DragOverlay>
                 {activeId && previews[activeId] ? (
-                  <div className="relative w-40 rotate-2 overflow-hidden rounded-lg border-2 border-volt shadow-2xl">
+                  <div className="relative w-40 rotate-2 overflow-hidden rounded-lg border-2 border-sky-deep shadow-2xl">
                     <img src={previews[activeId]} alt="" className="aspect-[4/3] w-full object-cover" />
                     {selected.has(activeId) && selected.size > 1 && (
-                      <span className="absolute top-1.5 right-1.5 rounded-full bg-volt px-2 py-0.5 text-[11px] font-bold text-ink-950">{selected.size}</span>
+                      <span className="absolute top-1.5 right-1.5 rounded-full bg-sky-deep px-2 py-0.5 text-[11px] font-bold text-white">{selected.size}</span>
                     )}
                   </div>
                 ) : null}

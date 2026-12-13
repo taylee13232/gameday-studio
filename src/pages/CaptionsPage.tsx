@@ -111,15 +111,15 @@ function OptionCard({
     <li
       className={cx(
         'flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors',
-        selected ? 'border-volt/70 bg-volt/[0.04] ring-1 ring-volt/30' : 'border-ink-700 bg-ink-900',
+        selected ? 'border-sky-deep/60 bg-sky/25 ring-1 ring-sky' : 'border-ink-700 bg-ink-900',
       )}
       data-option-id={option.id}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={selected ? 'volt' : 'neutral'}>{toneLabel(option.tone)}</Badge>
+        <Badge tone={selected ? 'sky' : 'neutral'}>{toneLabel(option.tone)}</Badge>
         {edited && <span className="text-[11px] text-ink-500">Edited</span>}
         {selected && (
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-volt">
+          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-sky-deep">
             <Check className="size-3.5" aria-hidden /> Your pick
           </span>
         )}
@@ -288,7 +288,7 @@ export function CaptionsPage() {
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="eyebrow">Captions</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-[28px]">Write captions</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-volt sm:text-[28px]">Write captions</h1>
         <p className="mt-1.5 text-sm text-ink-400">
           {photoGroups.length > 0
             ? `${picked} of ${photoGroups.length} ${photoGroups.length === 1 ? 'group has' : 'groups have'} a caption picked`

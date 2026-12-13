@@ -31,7 +31,7 @@ export function ButtonLink({
 /* ---------- Surfaces ---------- */
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cx('rounded-xl border border-ink-700 bg-ink-850', className)}>{children}</section>
+  return <section className={cx('rounded-xl border border-ink-700 bg-ink-850 shadow-[0_1px_3px_rgba(28,33,48,0.06)]', className)}>{children}</section>
 }
 
 export function CardHeader({
@@ -57,13 +57,14 @@ export function CardHeader({
   )
 }
 
-type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'volt'
+type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'volt' | 'sky'
 const badgeTones: Record<Tone, string> = {
   neutral: 'border-ink-600 bg-ink-800 text-ink-300',
   ok: 'border-ok/30 bg-ok/10 text-ok',
   warn: 'border-warn/30 bg-warn/10 text-warn',
   bad: 'border-bad/30 bg-bad/10 text-bad',
   volt: 'border-volt/30 bg-volt/10 text-volt',
+  sky: 'border-sky-deep/30 bg-sky/50 text-sky-deep',
 }
 
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
@@ -83,10 +84,10 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 /* ---------- Form fields ---------- */
 
 const controlBase =
-  'w-full rounded-lg border bg-ink-800 px-3 text-sm text-ink-100 placeholder:text-ink-500 transition-colors focus:outline-none focus-visible:outline-none focus:border-volt/70 focus:ring-2 focus:ring-volt/20 disabled:opacity-60'
+  'w-full rounded-lg border bg-white px-3 text-sm text-ink-100 placeholder:text-ink-500 transition-colors focus:outline-none focus-visible:outline-none focus:border-volt focus:ring-2 focus:ring-volt/20 disabled:opacity-60'
 
 function controlClass(invalid: boolean, extra?: string) {
-  return cx(controlBase, invalid ? 'border-bad/70' : 'border-ink-700 hover:border-ink-600', extra)
+  return cx(controlBase, invalid ? 'border-bad' : 'border-field hover:border-ink-400', extra)
 }
 
 interface FieldProps {
@@ -172,7 +173,7 @@ export function Segmented<T extends string>({
             className={cx(
               'relative flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center text-[13px] font-medium transition-colors sm:flex-none',
               'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-volt',
-              value === o.id ? 'bg-ink-600 text-ink-100 shadow-sm' : 'text-ink-400 hover:text-ink-100',
+              value === o.id ? 'bg-sky text-ink-100 shadow-sm' : 'text-ink-400 hover:text-ink-100',
             )}
           >
             <input
@@ -238,7 +239,7 @@ export function ConfirmDialog({
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-100/45 p-4 backdrop-blur-sm sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
